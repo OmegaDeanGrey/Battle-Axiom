@@ -45,7 +45,11 @@ test("environmental objects are grouped by background", () => {
     getEnvironmentalObjectsForBackground("twell").map(
       object => object.id
     ),
-    ["twell-windmills", "twell-fountain"]
+    [
+      "twell-windmills",
+      "twell-fountain",
+      "twell-welcome-sign"
+    ]
   )
 
   assert.deepEqual(
@@ -59,7 +63,14 @@ test("environmental objects are grouped by background", () => {
     getEnvironmentalObjectsForBackground("inn").map(
       object => object.id
     ),
-    ["inn-hearth"]
+    ["inn-hearth", "inn-crest"]
+  )
+
+  assert.deepEqual(
+    getEnvironmentalObjectsForBackground("mayor").map(
+      object => object.id
+    ),
+    ["mayors-papers", "mayors-book"]
   )
 
   assert.deepEqual(

@@ -40,6 +40,13 @@ export type CombatEvent =
     }
 
   | {
+      type: "revive"
+      actorId: string
+      targetId: string
+      amount: number
+    }
+
+  | {
       type: "status-applied"
       actorId: string
       targetId: string

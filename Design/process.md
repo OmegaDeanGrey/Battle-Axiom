@@ -251,3 +251,79 @@ inventory, relationships, recruited heroes) available from the app shell.
 - Environmental hotspot regions were inferred from CSS positions, dialogue references, and image aspect ratios. Future tuning should edit only the registry.
 - No browser gameplay was exercised in this pass. Manual checks should include: King Goblin reward showing the same XP that is committed, defeated heroes receiving no XP, one level-up applying class growth once, buying a relic twice being blocked, and examining the windmill/fountain/stone/hearth opening the correct modal.
 
+---
+
+## 2026-11-24 (continued) — out-of-combat consumable items
+
+### Scope completed
+
+- **Shared definitions:** `ItemRegistry` keeps one effect list per consumable and now exposes `describeItemEffects` plus an optional `combatOnly` flag. `BattleInventoryModal` uses the shared formatter; combat item usage and turn consumption are unchanged.
+- **Pure field-use transaction:** `src/game/items/fieldItemUse.ts` adds `isFieldUsableItem`, `isFieldUsableDefinition`, `getFieldTargetEligibility`, `applyFieldItemUse`, and a synchronous single-use gate. It reuses `applyHealing`/`clampUnitHp`, registry targeting metadata (`requiresStatusId`), and the existing status array; it never calls the combat engine.
+- **Centralized state path:** `GameContext.useFieldItem` validates through an optimistic ref snapshot, blocks re-entry while a transaction is pending, writes the updated hero to both `party` and `recruitedHeroes`, and deducts exactly one item. Failures and cancellation leave state untouched.
+- **Party Menu UI:** `PartyScreenModal` shows item image, description, quantity, effect, and a Use button only for field-usable consumables (never relics). Its target dialog shows eligible party heroes with current/max HP, Confirm/Cancel, and immediate success or failure feedback. Styles were added to `PartyScreenModal.css` in the existing dark fantasy palette.
+- **Tests and docs:** `src/battle/test/fieldItems.test.ts` adds 11 deterministic tests, registered in `package.json`. Feature details and future-item instructions are in `Design/items.md`, with a pointer from `Design/overview.md`.
+
+### Verification performed
+
+- `npm test` — 44 tests pass, 0 fail (33 existing plus 11 field-item tests).
+- `npx tsc -p tsconfig.app.json --noEmit --incremental false` — passed with no errors.
+- `npm run lint` — passed with no problems.
+- `npm run build` (`tsc -b && vite build`) — passed; 144 modules transformed.
+
+### Known provisional decisions
+
+- Field use has no actor or turn cost; the selected hero acts as both user and target. This keeps exploration item use independent of the combat turn engine.
+- At this pass, healing was blocked at full HP and defeated heroes were not revived. Revive was integrated later with an explicit `revive` effect; ordinary healing still cannot revive.
+- At this pass, only `heal` and `removeStatus` effects were field-applicable. Revive was integrated later; other effect types remain battle-only. A combat-only item can also be marked explicitly with `combatOnly`.
+- No React DOM test harness exists, so dialog behavior is verified manually. Automated coverage targets the pure transaction and gate.
+- Inn sleep still clears only `party` statuses, and there is no exploration source of Poison. Antidote works when a status is present on a hero carried into exploration.
+
+---
+
+## 2026-11-27 — story progression, conditional dialogue, and shop stock
+
+### Scope completed
+
+- **Story flags:** `src/game/state/storyFlags.ts` defines the typed `StoryFlag` union, immutable update helpers, partial hydration for future save/load, and `visitOutskirts`. `GameContext` now owns one `StoryFlags` record and derives all previous unlock booleans/setters from it, exposing `getStoryFlag`, `setStoryFlag`, and `visitOutskirts`.
+- **Outskirts entry:** `BattleScreen` in `src/App.tsx` calls `visitOutskirts` on entering `/battle/twell-outskirts`, before any result is applied. King Goblin defeat still uses only `completedScriptedEncounters`.
+- **Conditional dialogue:** `src/game/dialogue/conditionalDialogue.ts` supports first/repeat conversations, typed story flags, delivered dialogue ids, completed scripted encounters, and examined objects with priority selection. `completeDialogue` records delivery only on the final Continue. Sebastian's one-time post-Outskirts line is configured in `sebastianConditional.ts`; existing lines are reused for first/repeat.
+- **Conditional shop stock:** `src/game/data/shopInventory.ts` drives Sebastian's buttons from registry ids, names, and prices. The three original items are always available. `OUTSKIRTS_REVIVAL_CONDITION` was exported here and now gates the implemented `revive` listing.
+- **Tests and docs:** `src/battle/test/storyDialogueShop.test.ts` adds 8 deterministic tests; the environment test was updated for the previously unregistered hotspots from the field-item pass. Designer examples live in `Design/story-dialogue-shops.md`; implemented revival behavior is in `Design/items.md`.
+
+### Verification performed
+
+- `npm test` — 52 tests pass, 0 fail.
+- `npx tsc -p tsconfig.app.json --noEmit --incremental false` — passed.
+- `npm run lint` — passed with no problems.
+- `npm run build` (`tsc -b && vite build`) — passed; 148 modules transformed.
+
+### Known provisional decisions
+
+- Dialogue delivery, examined objects, story flags, and encounter completion remain session-scoped; no save/load was added.
+- No new lore or NPC dialogue was authored beyond the supplied Sebastian line.
+- At this pass, revival mechanics were still a separate task; only compatibility analysis and the shop condition were added. Revive was integrated on 2026-11-28.
+
+---
+
+## 2026-11-28 — Revive integration
+
+### Scope completed
+
+- Verified the designer's `revive` definition in `ItemRegistry` (120 gold, `/Revive.png`, rare, ally target, `allowDefeated`, 25% HP) and its conditional Sebastian listing.
+- Added `{ type: "revive", hpPercent }` support to `AbilityEffect`, a shared `reviveUnit` resolver with percentage validation, floored HP, a one HP minimum, and HP clamping, plus a distinct `revive` combat event.
+- Combat: `getValidItemTargetIds` restricts Revive to defeated allies, `actionResolver` supports future revive abilities, `prepareBattleAction` prevents invalid or ineffective actions from consuming an item or turn, and `useBattle` commits only prepared, applied actions. Presentation clears defeated state, restores the HP bar and idle pose, and shows a revive floater.
+- Timeline choice: revival resets the hero's `timeline` to 0 and removes it from `actedThisCycleIds`; it grants no immediate or duplicate turn, then the hero rejoins normal initiative accumulation on later ticks.
+- Field: `fieldItemUse` accepts valid revive effects, enables defeated party targets only for Revive, applies the shared resolver before deduction, and the existing `GameContext` transaction and Party Screen dialog persist HP into the next battle.
+- Added `src/battle/test/revive.test.ts`, registered in `package.json`, updated the shop test for the conditional listing, and replaced the deferred revival documentation with implemented behavior.
+
+### Verification performed
+
+- `npm test` — 59 tests pass, 0 fail (52 existing plus 7 revive tests).
+- `npx tsc -p tsconfig.app.json --noEmit --incremental false` — passed.
+- `npm run lint` — passed with no problems.
+- `npm run build` (`tsc -b && vite build`) — passed; 150 modules transformed.
+- No browser gameplay was exercised. Manual checks should include purchasing
+  Revive after the Outskirts visit, using it on a defeated party member,
+  confirming potions cannot revive, clicking a defeated combatant while Revive
+  is selected, and observing the HP bar, idle pose, and next usable turn.
+

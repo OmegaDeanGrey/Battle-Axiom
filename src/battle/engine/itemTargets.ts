@@ -3,6 +3,10 @@ import {
   isBattleConsumable,
   ItemRegistry
 } from "../../game/data/ItemRegistry"
+import {
+  hasReviveEffect,
+  isValidRevivePercent
+} from "../effects/reviveUnit"
 
 export function getValidItemTargetIds(
   units: Unit[],
@@ -22,6 +26,9 @@ export function getValidItemTargetIds(
 
   if (!definition) return []
 
+  const hasRevive =
+    hasReviveEffect(definition.effects)
+
   const eligible = units.filter(unit => {
     if (definition.targetMode === "self") {
       return unit.id === actor.id
@@ -35,7 +42,9 @@ export function getValidItemTargetIds(
       return false
     }
 
-    if (
+    if (hasRevive) {
+      if (unit.hp > 0) return false
+    } else if (
       unit.hp <= 0 &&
       !definition.allowDefeated
     ) {
@@ -53,7 +62,38 @@ export function getValidItemTargetIds(
       return false
     }
 
-    return true
+    return definition.effects.some(
+      effect => {
+        if (effect.type === "heal") {
+          return (
+            unit.hp > 0 &&
+            unit.hp < unit.maxHp
+          )
+        }
+
+        if (
+          effect.type === "removeStatus"
+        ) {
+          return unit.statuses.some(
+            status =>
+              status.id ===
+              effect.statusId
+          )
+        }
+
+        if (effect.type === "revive") {
+          return (
+            unit.hp <= 0 &&
+            unit.maxHp > 0 &&
+            isValidRevivePercent(
+              effect.hpPercent
+            )
+          )
+        }
+
+        return unit.hp > 0
+      }
+    )
   })
 
   return eligible.map(unit => unit.id)

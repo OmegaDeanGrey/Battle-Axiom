@@ -1,8 +1,11 @@
 import {
+  describeItemEffects,
   getAvailableBattleItems,
   ItemRegistry,
   type ItemId
 } from "../../game/data/ItemRegistry"
+
+import { hasReviveEffect } from "../effects/reviveUnit"
 
 import "./BattleInventoryModal.css"
 
@@ -12,41 +15,6 @@ type Props = {
   >
   onCancel: () => void
   onSelectItem: (itemId: ItemId) => void
-}
-
-function effectText(
-  itemId: ItemId
-): string {
-  const combat =
-    ItemRegistry[itemId].combat
-
-  if (!combat) return ""
-
-  return combat.effects
-    .map(effect => {
-      if (effect.type === "heal") {
-        return `Restores up to ${effect.amount} HP`
-      }
-
-      if (effect.type === "removeStatus") {
-        return `Removes ${
-          effect.statusId === "poison"
-            ? "Poison"
-            : effect.statusId
-        }`
-      }
-
-      if (effect.type === "damage") {
-        return `Deals ${effect.amount} damage`
-      }
-
-      if (effect.type === "applyStatus") {
-        return `Applies ${effect.status.name}`
-      }
-
-      return ""
-    })
-    .join(" · ")
 }
 
 function targetText(
@@ -63,6 +31,10 @@ function targetText(
 
   if (combat.targetMode === "none") {
     return "No target required"
+  }
+
+  if (hasReviveEffect(combat.effects)) {
+    return "Defeated allies only"
   }
 
   if (combat.allowDefeated) {
@@ -154,7 +126,7 @@ export default function BattleInventoryModal({
                     </span>
 
                     <span className="battle-inventory-item__meta">
-                      Effect: {effectText(itemId)}
+                      Effect: {describeItemEffects(itemId)}
                     </span>
 
                     <span className="battle-inventory-item__meta">

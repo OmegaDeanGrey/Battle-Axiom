@@ -27,6 +27,7 @@ import {
 import {
   getValidItemTargetIds
 } from "../engine/itemTargets"
+import { hasReviveEffect } from "../effects/reviveUnit"
 import BattleInventoryModal from "./BattleInventoryModal"
 
 import {
@@ -215,11 +216,24 @@ export default function BattleView({
       ? ItemRegistry[selectedItemId]
       : undefined
 
+  const selectedItemHasRevive =
+    selectedItem?.combat
+      ? hasReviveEffect(
+          selectedItem.combat.effects
+        )
+      : false
+
+  const hasReviveAbility =
+    selectedAbility
+      ? hasReviveEffect(selectedAbility.effects)
+      : false
+
   const isSupportSelected =
-    selectedAbility?.effects.some(
+    hasReviveAbility ||
+    (selectedAbility?.effects.some(
       effect =>
         effect.type === "heal"
-    ) ?? false
+    ) ?? false)
 
   const itemTargetIds =
     currentActor && selectedItemId
@@ -243,6 +257,14 @@ export default function BattleView({
         : selectedAbility
           ? battle.units
               .filter(unit => {
+                if (hasReviveAbility) {
+                  return (
+                    unit.team ===
+                      currentActor.team &&
+                    unit.hp <= 0
+                  )
+                }
+
                 if (
                   unit.hp <= 0
                 ) {
@@ -494,9 +516,11 @@ export default function BattleView({
 
         {selectedAbilityId && (
           <div className="ba-command__hint">
-            {isSupportSelected
-              ? "Choose an ally to heal."
-              : "Choose an enemy to target."}
+            {hasReviveAbility
+              ? "Choose a defeated ally to revive."
+              : isSupportSelected
+                ? "Choose an ally to heal."
+                : "Choose an enemy to target."}
             <button
               className="ba-button ba-button--small"
               onClick={() =>
@@ -510,7 +534,10 @@ export default function BattleView({
 
         {selectedItem && (
           <div className="ba-command__hint">
-            Choose an ally for {selectedItem.name}.
+            {selectedItemHasRevive
+              ? "Choose a defeated ally for "
+              : "Choose an ally for "}
+            {selectedItem.name}.
             <button
               className="ba-button ba-button--small"
               onClick={() =>

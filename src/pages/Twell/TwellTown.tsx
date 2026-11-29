@@ -9,6 +9,14 @@ import { innPatron2Dialogue } from "../../game/dialogue/twell/innPatron2"
 import { villagerDialogue } from "../../game/dialogue/twell/villager"
 import { twellSistersDialogue } from "../../game/dialogue/twell/twellSisters"
 import { sebastianDialogue } from "../../game/dialogue/twell/sebastian"
+import {
+  SEBASTIAN_DIALOGUES
+} from "../../game/dialogue/twell/sebastianConditional"
+import {
+  createDialogueContext,
+  selectDialogue,
+  type ConditionalDialogueEntry
+} from "../../game/dialogue/conditionalDialogue"
 import { mayorDialogue } from "../../game/dialogue/twell/mayor"
 import { cleoDialogue } from "../../game/dialogue/twell/cleo"
 import { windmillMillerDialogue } from "../../game/dialogue/twell/windmillMiller"
@@ -46,6 +54,11 @@ export default function TwellTown() {
     setWeaponShopUnlocked,
     setWindmillRowUnlocked,
     setTownOutskirtsUnlocked,
+    storyFlags,
+    deliveredDialogueIds,
+    completedScriptedEncounters,
+    examinedObjects,
+    completeDialogue,
   } = useGame()
 
   const { audioRef, playing, toggleAudio, fadeOutMusic, fadeInMusic } = useTwellAudio()
@@ -93,6 +106,8 @@ setShopMenuOpen,
   const [mayorDialogueIndex, setMayorDialogueIndex] = useState(-1)
   const [cleoDialogueIndex, setCleoDialogueIndex] = useState(-1)
   const [weaponShopMenuOpen, setWeaponShopMenuOpen] = useState(false)
+  const [activeSebastianDialogue, setActiveSebastianDialogue] =
+    useState<ConditionalDialogueEntry | null>(null)
 
   function handleSleep() {
     setActiveLocation(null)
@@ -111,6 +126,21 @@ setShopMenuOpen,
   ): number {
     const next = current + 1
     return next >= length ? -1 : next
+  }
+
+  function handleSebastianClick() {
+    const selected = selectDialogue(
+      SEBASTIAN_DIALOGUES,
+      createDialogueContext({
+        storyFlags,
+        deliveredDialogueIds,
+        completedScriptedEncounters,
+        examinedObjects
+      })
+    )
+
+    setActiveSebastianDialogue(selected ?? null)
+    setSebastianDialogueIndex(selected ? 0 : -1)
   }
 
   return (
@@ -143,7 +173,7 @@ setShopMenuOpen,
         onInnPatron1Click={() => setInnPatron1DialogueIndex(0)}
         onInnPatron2Click={() => setInnPatron2DialogueIndex(0)}
         onInnKeeperClick={() => setInnDialogueIndex(0)}
-        onSebastianClick={() => setSebastianDialogueIndex(0)}
+        onSebastianClick={handleSebastianClick}
         onMayorClick={() => setMayorDialogueIndex(0)}
         onWindmillMillerClick={() => setWindmillMillerDialogueIndex(0)}
         onWindmillApprenticeClick={() => setWindmillApprenticeDialogueIndex(0)}
@@ -233,15 +263,23 @@ setShopMenuOpen,
         }}
           sebastian={{
           index: sebastianDialogueIndex,
-          lines: sebastianDialogue,
+          lines: activeSebastianDialogue?.lines ?? sebastianDialogue,
           onContinue: () => {
+            const entry = activeSebastianDialogue
             const next = sebastianDialogueIndex + 1
-            if (next >= sebastianDialogue.length) {
+
+            if (!entry || next >= entry.lines.length) {
+              if (entry) {
+                completeDialogue(entry)
+              }
+
               setSebastianDialogueIndex(-1)
+              setActiveSebastianDialogue(null)
               setShopMenuOpen(true)
-            } else {
-              setSebastianDialogueIndex(next)
+              return
             }
+
+            setSebastianDialogueIndex(next)
           },
         }}
         cleo={{

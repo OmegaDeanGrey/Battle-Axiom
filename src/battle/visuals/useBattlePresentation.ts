@@ -22,6 +22,7 @@ export type FloatingText = {
     | "damage"
     | "critical"
     | "heal"
+    | "revive"
     | "status"
     | "miss"
 }
@@ -48,6 +49,7 @@ const TIMINGS = {
   cast: 360,
   hit: 440,
   heal: 440,
+  revive: 520,
   status: 360,
   tick: 380,
   miss: 380,
@@ -253,6 +255,9 @@ export function useBattlePresentation({
           const kind =
             event.effectKinds.includes(
               "heal"
+            ) ||
+            event.effectKinds.includes(
+              "revive"
             )
               ? "support"
               : "magic"
@@ -313,6 +318,33 @@ export function useBattlePresentation({
           changeHp(event.targetId, event.amount)
 
           await sleep(TIMINGS.heal)
+          break
+        }
+
+        case "revive": {
+          setDefeatedIds(previous =>
+            previous.filter(
+              id => id !== event.targetId
+            )
+          )
+          setLungeTargetId(null)
+          setImpact({
+            key: nextKey(),
+            unitId: event.targetId,
+            kind: "heal"
+          })
+          setReactingUnitId(null)
+          pushFloater(
+            event.targetId,
+            `REVIVE +${event.amount}`,
+            "revive"
+          )
+          changeHp(
+            event.targetId,
+            event.amount
+          )
+
+          await sleep(TIMINGS.revive)
           break
         }
 

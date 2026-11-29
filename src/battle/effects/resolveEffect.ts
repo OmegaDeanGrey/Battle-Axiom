@@ -6,6 +6,7 @@ import {
   applyHealing
 } from "../models/hp"
 import { recordCombatEvent } from "../events/combatEvents"
+import { reviveUnit } from "./reviveUnit"
 
 export function resolveEffect(
   state: BattleState,
@@ -89,6 +90,8 @@ let damage =
 }
 
     case "heal": {
+      if (target.hp <= 0) break
+
       const missing =
         target.maxHp - target.hp
 
@@ -112,6 +115,35 @@ let damage =
         actorId: source.id,
         targetId: target.id,
         amount: healed
+      })
+
+      break
+    }
+
+    case "revive": {
+      const amount = reviveUnit(
+        target,
+        effect.hpPercent
+      )
+
+      if (amount <= 0) break
+
+      target.timeline = 0
+
+      state.actedThisCycleIds =
+        state.actedThisCycleIds.filter(
+          id => id !== target.id
+        )
+
+      state.log.push(
+        `${target.name} is revived with ${amount} HP`
+      )
+
+      recordCombatEvent(state, {
+        type: "revive",
+        actorId: source.id,
+        targetId: target.id,
+        amount
       })
 
       break

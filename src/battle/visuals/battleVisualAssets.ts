@@ -263,7 +263,12 @@ export function classifyAction(
   abilityId: string,
   effectKinds: string[]
 ): PresentationActionKind {
-  if (effectKinds.includes("heal")) return "support"
+  if (
+    effectKinds.includes("heal") ||
+    effectKinds.includes("revive")
+  ) {
+    return "support"
+  }
 
   if (PHYSICAL_ABILITIES.has(abilityId)) {
     return "physical"

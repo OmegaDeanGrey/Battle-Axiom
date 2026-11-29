@@ -8,8 +8,13 @@ export type EnvironmentalRegion = {
 export type EnvironmentalObjectId =
   | "twell-windmills"
   | "twell-fountain"
+  | "twell-welcome-sign"
   | "weapon-shop-stone"
   | "inn-hearth"
+  | "inn-crest"
+  | "mayors-papers"
+  | "mayors-book"
+  | "garrick-home"
 
 export type BackgroundFit =
   | "cover"
@@ -75,6 +80,26 @@ export const ENVIRONMENTAL_OBJECTS: Readonly<
     firstTimeDescription:
       "You pause by the fountain. Travelers say a coin dropped here returns home faster than the traveler does."
   },
+    "twell-welcome-sign": {
+    id: "twell-welcome-sign",
+    backgroundId: "twell",
+    backgroundImage: "/Twell.png",
+    imageWidth: 2536,
+    imageHeight: 2024,
+    fit: "cover",
+    region: {
+      left: 0.09,
+      top: 0.57,
+      width: 0.14,
+      height: 0.14
+    },
+    name: "Twell-Welcome-Sign",
+    prompt: "Examine Twell Sign",
+    description:
+      "Twell.  The Wind's Embrace",
+    firstTimeDescription:
+      "Welcome home.  Home to each of your heroes at one point, the heroes now find themselves back in the peaceful rural hill town."
+  },
   "weapon-shop-stone": {
     id: "weapon-shop-stone",
     backgroundId: "weaponShop",
@@ -114,7 +139,87 @@ export const ENVIRONMENTAL_OBJECTS: Readonly<
       "The fire cracks softly beneath the blackened mantel. A circle of chairs faces it, each one worn smooth by travelers who needed a quiet place to land.",
     firstTimeDescription:
       "You stand before the hearth. For a moment the noise of the common room fades, and the fire sounds almost like a voice."
-  }
+  },
+    "inn-crest": {
+    id: "inn-crest",
+    backgroundId: "inn",
+    backgroundImage: "/TwellInn.png",
+    imageWidth: 1536,
+    imageHeight: 1024,
+    fit: "cover",
+    region: {
+      left: 0.09,
+      top: 0.15,
+      width: 0.1,
+      height: 0.19
+    },
+    name: "Inn Crest",
+    prompt: "Twell Crest",
+    description:
+      "There is something carved into the wood.  Find Garrick.",
+    firstTimeDescription:
+      "The Twell Crest.  The people of twell are a kind people who have gone to battle to defend their neighbors and who have supplied grain to the regions for as long as can be remembered."
+  },
+      "mayors-papers": {
+    id: "mayors-papers",
+    backgroundId: "mayor",
+    backgroundImage: "/ MayorsOffice.png",
+    imageWidth: 1536,
+    imageHeight: 1024,
+    fit: "cover",
+    region: {
+      left: 0.67,
+      top: 0.53,
+      width: 0.12,
+      height: 0.1
+    },
+    name: "Mayor's Notes",
+    prompt: "Mayor's Notes",
+    description:
+      "You catch a glimpse of the Mayor's notes. 'Northern Alliance' is all you can make out",
+    firstTimeDescription:
+      "You really shouldn't be looking at this"
+},
+      "mayors-book": {
+    id: "mayors-book",
+    backgroundId: "mayor",
+    backgroundImage: "/ MayorsOffice.png",
+    imageWidth: 1536,
+    imageHeight: 1024,
+    fit: "cover",
+    region: {
+      left: 0.13,
+      top: 0.73,
+      width: 0.14,
+      height: 0.1
+    },
+    name: "History of Twell",
+    prompt: "The Twell Tradition",
+    description:
+      "For generations, the fertile hills of Twell have fed the kingdoms of the realm. From its golden fields and tireless windmills comes the greater share of the world's grain. Its people are hearty farmers, humble in their prosperity and steadfast in their devotion to their brethren. Though peaceful by nature, the people of Twell have never shied away from the call to arms. During the great war of ages past, its farmers laid down their scythes and marched beside their neighbors, earning a place of honor in the histories of the realm. Yet there are passages missing from the chronicles of those years. The oldest families of Twell speak little of what transpired beneath these hills, and some maintain that the town's greatest contribution to the world was neither its grain nor its courage, but something entrusted to its people long ago. What became of it remains unwritten.",
+    firstTimeDescription:
+      "You pick up the leather bound book, not a spec of dust upon it."
+},
+      "garrick-home": {
+    id: "garrick-home",
+    backgroundId: "windmillRow",
+    backgroundImage: "/WindmillRow.png",
+    imageWidth: 1536,
+    imageHeight: 1024,
+    fit: "cover",
+    region: {
+      left: 0.79,
+      top: 0.11,
+      width: 0.14,
+      height: 0.3
+    },
+    name: "Garrick Residence",
+    prompt: "Home of Miller Garrick",
+    description:
+      "The Miller is not at home.",
+    firstTimeDescription:
+      "This is the home of Miller Garrick."
+},
 }
 
 export const ENVIRONMENTAL_OBJECT_IDS =

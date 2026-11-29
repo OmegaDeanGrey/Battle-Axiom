@@ -28,12 +28,14 @@ export type ItemDefinition<
   description: string
   rarity?: ItemRarity
   combat?: CombatItemDefinition
+  combatOnly?: boolean
 }
 
 export type ItemId =
   | "potion"
   | "hiPotion"
   | "antidote"
+  | "revive"
 
 export const ItemRegistry: Record<
   ItemId,
@@ -92,6 +94,24 @@ export const ItemRegistry: Record<
         }
       ]
     }
+  },
+  revive: {
+    id: "revive",
+    name: "Revive",
+    price: 120,
+    image: "/Revive.png",
+    description: "Revives a fallen hero with 25% of their maximum HP.",
+    rarity: "rare",
+    combat: {
+      targetMode: "ally",
+      allowDefeated: true,
+      effects: [
+        {
+          type: "revive",
+          hpPercent: 0.25
+        }
+      ]
+    }
   }
 }
 
@@ -143,4 +163,41 @@ export function getItemEffectKinds(
       effect => effect.type
     ) ?? []
   )
+}
+
+export function describeItemEffects(
+  itemId: ItemId
+): string {
+  const combat =
+    ItemRegistry[itemId].combat
+
+  if (!combat) return ""
+
+  return combat.effects
+    .map(effect => {
+      if (effect.type === "heal") {
+        return `Restores up to ${effect.amount} HP`
+      }
+      if (effect.type === "revive") {
+        return `Revives at ${effect.hpPercent * 100}% HP`
+      }
+      if (effect.type === "removeStatus") {
+        return `Removes ${
+          effect.statusId === "poison"
+            ? "Poison"
+            : effect.statusId
+        }`
+      }
+
+      if (effect.type === "damage") {
+        return `Deals ${effect.amount} damage`
+      }
+
+      if (effect.type === "applyStatus") {
+        return `Applies ${effect.status.name}`
+      }
+
+      return ""
+    })
+    .join(" · ")
 }

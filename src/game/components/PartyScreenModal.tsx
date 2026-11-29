@@ -1,9 +1,15 @@
 import { useState } from "react"
 import { useGame } from "../context/GameContext"
 import {
+  describeItemEffects,
   ItemRegistry,
   isItemId
 } from "../data/ItemRegistry"
+import {
+  fieldTargetReasonText,
+  getFieldTargetEligibility,
+  isFieldUsableItem
+} from "../items/fieldItemUse"
 import {
   RelicRegistry
 } from "../data/RelicRegistry"
@@ -32,7 +38,8 @@ export default function PartyScreenModal({
     party,
     recruitedHeroes,
     gold,
-    inventory
+    inventory,
+    useFieldItem: consumeFieldItem
   } = useGame()
 
   const [
@@ -47,6 +54,25 @@ export default function PartyScreenModal({
 
   const [view, setView] =
     useState<View>("overview")
+
+  const [
+    activeItemId,
+    setActiveItemId
+  ] = useState<string | null>(null)
+
+  const [
+    selectedTargetId,
+    setSelectedTargetId
+  ] = useState<string | null>(null)
+
+  const [itemFeedback, setItemFeedback] =
+    useState<{
+      text: string
+      ok: boolean
+    } | null>(null)
+
+  const [itemUsePending, setItemUsePending] =
+    useState(false)
 
   const inventoryEntries =
     Object.entries(inventory) as [
@@ -69,6 +95,47 @@ export default function PartyScreenModal({
 
   const synergyBonuses =
     getSynergyBonuses(party)
+
+  const activeItem =
+    activeItemId &&
+    isFieldUsableItem(activeItemId)
+      ? ItemRegistry[activeItemId]
+      : null
+
+  function closeItemDialog() {
+    setActiveItemId(null)
+    setSelectedTargetId(null)
+    setItemFeedback(null)
+    setItemUsePending(false)
+  }
+
+  function confirmFieldItemUse() {
+    if (
+      !activeItemId ||
+      !selectedTargetId ||
+      itemUsePending
+    ) {
+      return
+    }
+
+    setItemUsePending(true)
+
+    const outcome =
+      consumeFieldItem(
+        activeItemId,
+        selectedTargetId
+      )
+
+    setItemUsePending(false)
+    setItemFeedback({
+      text: outcome.message,
+      ok: outcome.ok
+    })
+
+    if (outcome.ok) {
+      setSelectedTargetId(null)
+    }
+  }
 
   return (
     <>
@@ -245,10 +312,28 @@ export default function PartyScreenModal({
                             <div className="party-screen-item-desc">
                               {item.description}
                             </div>
+                            {isItemId(itemId) && (
+                              <div className="party-screen-item-effect">
+                                Effect: {describeItemEffects(itemId)}
+                              </div>
+                            )}
                           </div>
                           <div className="party-screen-item-qty">
                             x{quantity}
                           </div>
+                          {isFieldUsableItem(itemId) && (
+                            <button
+                              type="button"
+                              className="party-screen-item-use"
+                              onClick={() => {
+                                setActiveItemId(itemId)
+                                setSelectedTargetId(null)
+                                setItemFeedback(null)
+                              }}
+                            >
+                              Use
+                            </button>
+                          )}
                         </div>
                       )
                     }
@@ -310,6 +395,166 @@ export default function PartyScreenModal({
 
         </div>
       </div>
+
+      {activeItem && (
+        <div
+          className="party-item-overlay"
+          onClick={closeItemDialog}
+        >
+          <div
+            className="party-item-modal"
+            onClick={event =>
+              event.stopPropagation()
+            }
+          >
+            <button
+              className="party-screen-close"
+              onClick={closeItemDialog}
+            >
+              ×
+            </button>
+
+            <div className="party-item-eyebrow">
+              Field Item
+            </div>
+
+            <h2>{activeItem.name}</h2>
+
+            <div className="party-item-summary">
+              {activeItem.image && (
+                <img
+                  className="party-item-image"
+                  src={activeItem.image}
+                  alt={activeItem.name}
+                />
+              )}
+              <div className="party-item-summary-text">
+                <div className="party-screen-item-desc">
+                  {activeItem.description}
+                </div>
+                <div className="party-item-meta">
+                  Effect: {describeItemEffects(activeItem.id)}
+                </div>
+                <div className="party-item-meta">
+                  Owned: x
+                  {inventory[
+                    activeItem.id
+                  ] ?? 0}
+                </div>
+              </div>
+            </div>
+
+            <h3 className="party-item-subheading">
+              Choose a hero
+            </h3>
+
+            {party.length === 0 ? (
+              <p className="party-screen-empty">
+                No heroes in the active party.
+              </p>
+            ) : (
+              <div className="party-item-targets">
+                {party.map(hero => {
+                  const eligibility =
+                    getFieldTargetEligibility(
+                      hero,
+                      activeItem.id
+                    )
+
+                  return (
+                    <button
+                      key={hero.id}
+                      type="button"
+                      className={
+                        "party-item-target" +
+                        (
+                          selectedTargetId ===
+                          hero.id
+                            ? " is-selected"
+                            : ""
+                        )
+                      }
+                      disabled={
+                        !eligibility.eligible
+                      }
+                      onClick={() => {
+                        setSelectedTargetId(
+                          hero.id
+                        )
+                        setItemFeedback(null)
+                      }}
+                    >
+                      <div
+                        className="party-screen-portrait"
+                        style={{
+                          backgroundImage:
+                            `url(${hero.portrait})`
+                        }}
+                      />
+                      <div>
+                        <div className="party-screen-hero-name">
+                          {hero.name}
+                        </div>
+                        <div className="party-item-target-hp">
+                          HP {hero.hp}/
+                          {hero.maxHp}
+                        </div>
+                        <div className="party-item-target-status">
+                          {eligibility.eligible
+                            ? "Eligible"
+                            : fieldTargetReasonText(
+                                eligibility.reason
+                              )}
+                        </div>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
+            <div className="party-item-actions">
+              <button
+                type="button"
+                className="party-item-cancel"
+                onClick={closeItemDialog}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="party-item-confirm"
+                disabled={
+                  !selectedTargetId ||
+                  itemUsePending
+                }
+                onClick={
+                  confirmFieldItemUse
+                }
+              >
+                {itemUsePending
+                  ? "Using..."
+                  : "Confirm Use"}
+              </button>
+            </div>
+
+            {itemFeedback && (
+              <p
+                className={
+                  "party-item-feedback " +
+                  (
+                    itemFeedback.ok
+                      ? "is-success"
+                      : "is-error"
+                  )
+                }
+              >
+                {itemFeedback.text}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {selectedHero && (
         <SkillTreeScreen

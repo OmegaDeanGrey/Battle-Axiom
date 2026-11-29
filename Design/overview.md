@@ -16,7 +16,9 @@ Architecture:
 - XP progression + leveling, class-specific growth, authoritative post-battle reward resolution
 - Data-driven encounter pools with exclusive solo enemies
 - Reusable item/relic purchase rules and environmental examination regions
-- UI: BattleView, UnitCard, AbilityBar, BattleLog, BattleResolutionModal, EnvironmentalLayer
-State management: React Context (GameContext) + local useState with structuredClone for immutable battle state.
+- Consumable items shared by combat and exploration, including Revive (see Design/items.md)
+- Centralized typed story flags, conditional NPC dialogue, and data-driven shop stock (see Design/story-dialogue-shops.md)
+- UI: BattleView, UnitCard, AbilityBar, BattleLog, BattleResolutionModal, EnvironmentalLayer, PartyScreenModal item dialog
+State management: React Context (GameContext) + local useState with structuredClone for immutable battle state. GameContext owns story flags, delivered dialogue ids, examined objects, and scripted encounter completion; useFieldItem performs validated out-of-combat item transactions.
 9 heroes (Knight, Priest, Rogue, Mage, etc.), each defined as factory functions in heroRoster.ts.
 Active development — several stubs, empty files, and commented-out code throughout.

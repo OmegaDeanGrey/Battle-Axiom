@@ -17,7 +17,7 @@ import type {
 } from "../models/relationship"
 import type { Action } from "../models/action"
 
-import { performAction } from "../engine/performAction"
+import { prepareBattleAction } from "../engine/prepareBattleAction"
 import {
   getValidItemTargetIds
 } from "../engine/itemTargets"
@@ -144,24 +144,28 @@ export function useBattle(
           }
         }
 
+        const prepared =
+          prepareBattleAction(
+            current,
+            action
+          )
+
+        if (!prepared.applied) {
+          return false
+        }
+
         actionLocked.current = true
 
-        if (action.type === "item") {
+        if (prepared.consumedItemId) {
           consumeItemRef.current?.(
-            action.itemId,
+            prepared.consumedItemId,
             1
           )
         }
 
-        setBattle(prev => {
-          const next = structuredClone(
-            prev
-          )
+        battleRef.current = prepared.state
 
-          performAction(next, action)
-
-          return next
-        })
+        setBattle(prepared.state)
 
         return true
       },

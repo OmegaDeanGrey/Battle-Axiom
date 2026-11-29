@@ -23,6 +23,10 @@ export type AbilityEffect =
       type: "removeStatus"
       statusId: string
     }
+  | {
+      type: "revive"
+      hpPercent: number
+    }
 
 export type Ability = {
   id: string

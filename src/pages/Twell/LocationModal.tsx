@@ -9,6 +9,9 @@ import {
 } from "../../game/data/ItemRegistry"
 import { RelicRegistry, 
   type RelicId  } from "../../game/data/RelicRegistry"
+import {
+  getAvailableShopItems
+} from "../../game/data/shopInventory"
 import type { InventoryId } from "../../game/context/GameContext"
 
 export type Location =
@@ -109,7 +112,9 @@ const selectedRelicData = selectedRelic
       const {
   gold,
   inventory,
-  purchase
+  purchase,
+  storyFlags,
+  completedScriptedEncounters
 } = useGame()
 
   if (!activeLocation) return null
@@ -117,6 +122,14 @@ const selectedRelicData = selectedRelic
 
 
   const data = locationData[activeLocation]
+
+  const shopItems = getAvailableShopItems(
+    "sebastian",
+    {
+      storyFlags,
+      completedScriptedEncounters
+    }
+  )
 
 const selectedItemData =
   selectedShopItem
@@ -467,9 +480,20 @@ function buySelectedRelic() {
     </button>
     <h2>Sebastian's Goods</h2>
 
-    <button onClick={() => setSelectedShopItem("potion")} className="shop-item" id="twell-potion">Potion - 10g</button>
-    <button onClick={() => setSelectedShopItem("hiPotion")} className="shop-item" id="twell-hi-potion">Hi-Potion - 25g</button>
-    <button onClick={() => setSelectedShopItem("antidote")} className="shop-item" id="twell-antidote">Antidote - 5g</button>
+    {shopItems.map(itemId => {
+      const item = ItemRegistry[itemId]
+
+      return (
+        <button
+          key={itemId}
+          onClick={() => setSelectedShopItem(itemId)}
+          className="shop-item"
+          id={`twell-${itemId}`}
+        >
+          {item.name} - {item.price}g
+        </button>
+      )
+    })}
     <button
       className="exitbutton"
       onClick={() => setShopMenuOpen(false)}
@@ -541,6 +565,7 @@ function buySelectedRelic() {
               backgroundImage: "url('/WindmillRow.png')",
             }}
           >
+            <EnvironmentalLayer backgroundId="windmillRow" />
             <button
               className="windmill-close-button"
               onClick={() => {
@@ -621,6 +646,7 @@ function buySelectedRelic() {
             backgroundImage: "url('/MayorsOffice.png')",
           }}
         >
+          <EnvironmentalLayer backgroundId="mayor" />
           <button className="close-button" onClick={onClose}>
             X
           </button>

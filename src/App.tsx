@@ -8,6 +8,7 @@ import type { Relationship }
 from "./battle/models/relationship"
 
 import {
+  useEffect,
   useRef,
   useState
 } from "react"
@@ -64,7 +65,8 @@ export default function App() {
     party,
     relationships,
     completedScriptedEncounters,
-    applyBattleResult
+    applyBattleResult,
+    visitOutskirts
   } = useGame()
 
 
@@ -119,6 +121,7 @@ export default function App() {
                 completedScriptedEncounters
               }
               applyBattleResult={applyBattleResult}
+              visitOutskirts={visitOutskirts}
             />
           }
         />
@@ -133,6 +136,7 @@ export default function App() {
                 completedScriptedEncounters
               }
               applyBattleResult={applyBattleResult}
+              visitOutskirts={visitOutskirts}
             />
           }
         />
@@ -156,6 +160,7 @@ type BattleScreenProps = {
   applyBattleResult: (
     result: BattleResult
   ) => void
+  visitOutskirts: () => void
 }
 
 function BattleRoute(
@@ -180,7 +185,8 @@ function BattleScreen({
   party,
   relationships,
   completedScriptedEncounters,
-  applyBattleResult
+  applyBattleResult,
+  visitOutskirts
 }: {
   locationId: string
   party: Unit[]
@@ -189,9 +195,16 @@ function BattleScreen({
   applyBattleResult: (
     result: BattleResult
   ) => void
+  visitOutskirts: () => void
 }) {
 
   const navigate = useNavigate()
+
+  useEffect(() => {
+    if (locationId === "twell-outskirts") {
+      visitOutskirts()
+    }
+  }, [locationId, visitOutskirts])
 
   const outcomeResolved = useRef(false)
   const outcomeCommitted = useRef(false)

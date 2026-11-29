@@ -1,6 +1,8 @@
 import {
   createContext,
+  useCallback,
   useContext,
+  useEffect,
   useRef,
   useState
 }
@@ -19,6 +21,14 @@ import {
   evaluatePurchase,
   type PurchaseReason
 } from "../data/purchaseRules"
+import {
+  applyFieldItemUse,
+  beginFieldItemUse,
+  endFieldItemUse,
+  type FieldItemState,
+  type FieldItemUseGate,
+  type FieldItemUseResult
+} from "../items/fieldItemUse"
 import type { Relationship } from "../../battle/models/relationship"
 import {
   registerRelationshipMembers
@@ -37,6 +47,20 @@ import {
   addCompletedScriptedEncounter,
   type CompletedScriptedEncounters
 } from "../../battle/encounters/encounterProgress"
+import {
+  createStoryFlags,
+  getStoryFlagValue,
+  setStoryFlagValue,
+  visitOutskirts as visitOutskirtsFlags,
+  type StoryFlag,
+  type StoryFlags
+} from "../state/storyFlags"
+import {
+  completeDialogueEntry
+} from "../dialogue/conditionalDialogue"
+import type {
+  ConditionalDialogueEntry
+} from "../dialogue/conditionalDialogue"
 
 export type InventoryId = ItemId | RelicId
 
@@ -88,6 +112,32 @@ type GameContextType = {
     encounterId: string
   ) => void
 
+  storyFlags: Readonly<StoryFlags>
+
+  getStoryFlag: (
+    flag: StoryFlag
+  ) => boolean
+
+  setStoryFlag: (
+    flag: StoryFlag,
+    value?: boolean
+  ) => void
+
+  visitOutskirts: () => void
+
+  deliveredDialogueIds: readonly string[]
+
+  hasDeliveredDialogue: (
+    dialogueId: string
+  ) => boolean
+
+  completeDialogue: (
+    entry: Pick<
+      ConditionalDialogueEntry,
+      "id" | "conversationId"
+    >
+  ) => void
+
   gold: number
 
   setGold: (
@@ -105,6 +155,11 @@ type GameContextType = {
     itemId: InventoryId,
     quantity?: number
   ) => void
+
+  useFieldItem: (
+    itemId: string,
+    heroId: string
+  ) => FieldItemUseResult
 
   purchase: (
     itemId: InventoryId,
@@ -208,6 +263,32 @@ export function GameProvider({
 
   const inventoryRef = useRef(inventory)
 
+  const fieldStateRef =
+    useRef<FieldItemState>({
+      party,
+      recruitedHeroes,
+      inventory:
+        inventory as FieldItemState["inventory"]
+    })
+
+  const fieldUseGateRef =
+    useRef<FieldItemUseGate>({
+      busy: false
+    })
+
+  useEffect(() => {
+    fieldStateRef.current = {
+      party,
+      recruitedHeroes,
+      inventory:
+        inventory as FieldItemState["inventory"]
+    }
+
+    endFieldItemUse(
+      fieldUseGateRef.current
+    )
+  }, [party, recruitedHeroes, inventory])
+
   function setGold(nextGold: number) {
     goldRef.current = nextGold
     setGoldState(nextGold)
@@ -218,45 +299,110 @@ export function GameProvider({
     setCompletedScriptedEncounters
   ] = useState<CompletedScriptedEncounters>({})
 
-  const [
-    sleepingQuartersUnlocked,
-    setSleepingQuartersUnlocked
-  ] = useState(false)
+  const [storyFlags, setStoryFlags] =
+    useState<StoryFlags>(() =>
+      createStoryFlags()
+    )
 
-  const [
-    itemShopUnlocked,
-    setItemShopUnlocked
-  ] = useState(false)
+  const setStoryFlag = useCallback((
+    flag: StoryFlag,
+    value = true
+  ) => {
+    setStoryFlags(prev =>
+      setStoryFlagValue(prev, flag, value)
+    )
+  }, [])
 
-  const [
-    mayorUnlocked,
-    setMayorUnlocked
-  ] = useState(false)
+  const getStoryFlag = useCallback((
+    flag: StoryFlag
+  ) =>
+    getStoryFlagValue(storyFlags, flag)
+  , [storyFlags])
 
-  const [mayorRewardClaimed, setMayorRewardClaimed] = useState(false)
+  const visitOutskirts = useCallback(() => {
+    setStoryFlags(prev =>
+      visitOutskirtsFlags(prev)
+    )
+  }, [])
 
-  const [
-    weaponShopUnlocked,
-    setWeaponShopUnlocked
-  ] = useState(false)
+  const sleepingQuartersUnlocked =
+    storyFlags.sleepingQuartersUnlocked
 
-  const [
-    questBoardUnlocked,
-    setQuestBoardUnlocked
-  ] = useState(false)
+  const itemShopUnlocked =
+    storyFlags.itemShopUnlocked
 
-  const [
-    windmillRowUnlocked,
-    setWindmillRowUnlocked
-  ] = useState(false)
+  const mayorUnlocked =
+    storyFlags.mayorUnlocked
 
-  const [
-    townOutskirtsUnlocked,
-    setTownOutskirtsUnlocked
-  ] = useState(false)
+  const mayorRewardClaimed =
+    storyFlags.mayorRewardClaimed
+
+  const weaponShopUnlocked =
+    storyFlags.weaponShopUnlocked
+
+  const questBoardUnlocked =
+    storyFlags.questBoardUnlocked
+
+  const windmillRowUnlocked =
+    storyFlags.windmillRowUnlocked
+
+  const townOutskirtsUnlocked =
+    storyFlags.townOutskirtsUnlocked
+
+  const setSleepingQuartersUnlocked =
+    (unlocked: boolean) =>
+      setStoryFlag("sleepingQuartersUnlocked", unlocked)
+
+  const setItemShopUnlocked =
+    (unlocked: boolean) =>
+      setStoryFlag("itemShopUnlocked", unlocked)
+
+  const setMayorUnlocked =
+    (unlocked: boolean) =>
+      setStoryFlag("mayorUnlocked", unlocked)
+
+  const setMayorRewardClaimed =
+    (claimed: boolean) =>
+      setStoryFlag("mayorRewardClaimed", claimed)
+
+  const setWeaponShopUnlocked =
+    (unlocked: boolean) =>
+      setStoryFlag("weaponShopUnlocked", unlocked)
+
+  const setQuestBoardUnlocked =
+    (unlocked: boolean) =>
+      setStoryFlag("questBoardUnlocked", unlocked)
+
+  const setWindmillRowUnlocked =
+    (unlocked: boolean) =>
+      setStoryFlag("windmillRowUnlocked", unlocked)
+
+  const setTownOutskirtsUnlocked =
+    (unlocked: boolean) =>
+      setStoryFlag("townOutskirtsUnlocked", unlocked)
 
   const [examinedObjects, setExaminedObjects] =
     useState<string[]>([])
+
+  const [deliveredDialogueIds, setDeliveredDialogueIds] =
+    useState<string[]>([])
+
+  const hasDeliveredDialogue = useCallback((
+    dialogueId: string
+  ) =>
+    deliveredDialogueIds.includes(dialogueId)
+  , [deliveredDialogueIds])
+
+  const completeDialogue = useCallback((
+    entry: Pick<
+      ConditionalDialogueEntry,
+      "id" | "conversationId"
+    >
+  ) => {
+    setDeliveredDialogueIds(prev =>
+      completeDialogueEntry(prev, entry)
+    )
+  }, [])
 
   function examineObject(objectId: string) {
     setExaminedObjects(prev =>
@@ -451,6 +597,73 @@ export function GameProvider({
     return { ok: true }
   }
 
+  function useFieldItem(
+    itemId: string,
+    heroId: string
+  ): FieldItemUseResult {
+
+    if (
+      !beginFieldItemUse(
+        fieldUseGateRef.current
+      )
+    ) {
+      return {
+        ok: false,
+        reason: "busy",
+        message:
+          "Finish the current item use first."
+      }
+    }
+
+    const outcome =
+      applyFieldItemUse(
+        fieldStateRef.current,
+        heroId,
+        itemId
+      )
+
+    if (!outcome.ok) {
+      endFieldItemUse(
+        fieldUseGateRef.current
+      )
+      return outcome
+    }
+
+    const updatedHero =
+      outcome.state.party.find(
+        unit => unit.id === heroId
+      )
+
+    fieldStateRef.current = outcome.state
+
+    if (updatedHero) {
+      setParty(prev =>
+        prev.map(unit =>
+          unit.id === heroId
+            ? structuredClone(updatedHero)
+            : unit
+        )
+      )
+
+      setRecruitedHeroes(prev =>
+        prev.map(unit =>
+          unit.id === heroId
+            ? structuredClone(updatedHero)
+            : unit
+        )
+      )
+    }
+
+    inventoryRef.current =
+      outcome.state.inventory as Inventory
+
+    setInventoryState(
+      outcome.state.inventory as Inventory
+    )
+
+    return outcome
+  }
+
   function healParty() {
 
     setParty(prev =>
@@ -476,12 +689,22 @@ export function GameProvider({
         completedScriptedEncounters,
         completeScriptedEncounter,
 
+        storyFlags,
+        getStoryFlag,
+        setStoryFlag,
+        visitOutskirts,
+
+        deliveredDialogueIds,
+        hasDeliveredDialogue,
+        completeDialogue,
+
         gold,
         setGold,
 
         inventory,
         addItem,
         removeItem,
+        useFieldItem,
         purchase,
 
         examinedObjects,

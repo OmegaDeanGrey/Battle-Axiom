@@ -10,6 +10,7 @@ import {
 import {
   getValidItemTargetIds
 } from "./itemTargets"
+import { hasReviveEffect } from "../effects/reviveUnit"
 
 export function resolveAction(
   state: BattleState,
@@ -25,7 +26,7 @@ export function resolveAction(
     u => u.id === action.targetId
   )
 
-  if (!target || target.hp <= 0) return
+  if (!target) return
 
   const ability = actor.abilities.find(
   a => a.id === action.abilityId
@@ -33,17 +34,32 @@ export function resolveAction(
 
 if (!ability) return
 
+  const hasRevive =
+    hasReviveEffect(ability.effects)
+
   const isSupport =
+    hasRevive ||
     ability.effects.some(
       effect => effect.type === "heal"
     )
 
-  if (
-    isSupport
-      ? target.team !== actor.team
-      : target.team === actor.team
-  ) {
-    return
+  if (hasRevive) {
+    if (
+      target.team !== actor.team ||
+      target.hp > 0
+    ) {
+      return
+    }
+  } else {
+    if (target.hp <= 0) return
+
+    if (
+      isSupport
+        ? target.team !== actor.team
+        : target.team === actor.team
+    ) {
+      return
+    }
   }
 
   state.log.push(

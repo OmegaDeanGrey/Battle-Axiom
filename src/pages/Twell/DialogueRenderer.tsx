@@ -2,7 +2,7 @@ import DialogueBox from "../../game/components/DialogueBox"
 
 interface DialogueConfig {
   index: number
-  lines: { speaker: string; portrait: string; text: string }[]
+  lines: readonly { speaker: string; portrait: string; text: string }[]
   onContinue: () => void
 }
 

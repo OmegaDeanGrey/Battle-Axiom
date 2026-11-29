@@ -447,6 +447,11 @@
   color: #9dffab;
 }
 
+.ba-float--revive {
+  color: #ffe9a8;
+  font-size: 26px;
+}
+
 .ba-float--status {
   color: #d3a6ff;
   font-size: 20px;

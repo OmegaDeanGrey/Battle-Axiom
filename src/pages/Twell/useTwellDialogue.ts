@@ -27,6 +27,9 @@ export function useTwellDialogue(party: Unit[], onWakeUp: () => void) {
   const [windmillMillerDialogueIndex, setWindmillMillerDialogueIndex] = useState(-1)
   const [windmillApprenticeDialogueIndex, setWindmillApprenticeDialogueIndex] = useState(-1)
   const [windmillTravelerDialogueIndex, setWindmillTravelerDialogueIndex] = useState(-1)
+  const [tavernBarmaidDialogueIndex, setTavernBarmaidDialogueIndex] = useState(-1)
+  const [tavernGuardDialogueIndex, setTavernGuardDialogueIndex] = useState(-1)
+  const [tavernTravelerDialogueIndex, setTavernTravelerDialogueIndex] = useState(-1)
   const [shopMenuOpen, setShopMenuOpen] = useState(false)
   const [storyDialogue, setStoryDialogue] = useState<
     { speaker: string; portrait: string; text: string }[]
@@ -99,6 +102,12 @@ export function useTwellDialogue(party: Unit[], onWakeUp: () => void) {
     setWindmillApprenticeDialogueIndex,
     windmillTravelerDialogueIndex,
     setWindmillTravelerDialogueIndex,
+    tavernBarmaidDialogueIndex,
+    setTavernBarmaidDialogueIndex,
+    tavernGuardDialogueIndex,
+    setTavernGuardDialogueIndex,
+    tavernTravelerDialogueIndex,
+    setTavernTravelerDialogueIndex,
     shopMenuOpen,
     setShopMenuOpen,
     storyDialogue,

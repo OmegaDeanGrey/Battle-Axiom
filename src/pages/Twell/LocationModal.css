@@ -187,6 +187,74 @@ h1 {
   background: rgba(160, 20, 20, 0.8);
 }
 
+#tavern-modal {
+  position: relative;
+
+  width: 1100px;
+  height: 800px;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+
+  border: 10px double gold;
+  border-radius: 18px;
+
+  overflow: hidden;
+
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+
+  box-shadow:
+    0 0 30px rgba(0, 0, 0, 0.7),
+    inset 0 0 120px rgba(0, 0, 0, 0.25);
+}
+
+#tavern-modal #tavern-barmaid-marker {
+  top: 43%;
+  left: 79%;
+  z-index: 15;
+}
+
+#tavern-modal #tavern-guard-marker {
+  top: 56%;
+  left: 0%;
+  z-index: 15;
+}
+
+#tavern-modal #tavern-traveler-marker {
+  top: 49%;
+  left: 45%;
+  z-index: 15;
+}
+
+.tavern-exit-button {
+  position: absolute;
+  bottom: 7%;
+  left: 50%;
+  transform: translateX(-50%);
+
+  padding: 10px 20px;
+
+  color: white;
+  font-family: Georgia, 'Times New Roman', Times, serif;
+  font-size: 14px;
+  font-weight: bold;
+
+  background: rgba(0, 0, 0, 0.7);
+  border: 2px solid gold;
+  border-radius: 8px;
+
+  cursor: pointer;
+  z-index: 25;
+}
+
+.tavern-exit-button:hover {
+  background: rgba(160, 20, 20, 0.8);
+}
+
 #mayors-office {
         position: relative;
    
@@ -377,7 +445,7 @@ h1 {
     top: 299px;
     left: 684px;
 }
-#twell-hi-potion {
+#twell-hiPotion {
     position: fixed;
     top: 479px;
     left: 544px;
@@ -386,6 +454,31 @@ h1 {
     position: fixed;
     top: 479px;
     right: 544px;
+}
+#twell-revive {
+    position: fixed;
+    top: 363px;
+    left: 704px;
+}
+
+.exitbutton {
+    position: absolute;
+  bottom: 125px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  padding: 8px 18px;
+  background: rgba(35, 20, 45, 0.9);
+  color: white;
+  border: 1px solid gold;
+  border-radius: 5px;
+
+  cursor: pointer;
+  z-index: 25;
+}
+
+#SebTitle {
+  color: aliceblue;
 }
 
 .shop-left-panel {
@@ -842,6 +935,16 @@ h1 {
         saturate(1.4)
 
         drop-shadow(0 0 15px orange);
+}
+
+#tavern-modal .tavern-fire-video {
+    left: 1%;
+    top: 51%;
+    bottom: auto;
+    width: 9%;
+    height: 11%;
+    opacity: .35;
+    z-index: 2;
 }
 
 .candle{

@@ -15,6 +15,8 @@ export type EnvironmentalObjectId =
   | "mayors-papers"
   | "mayors-book"
   | "garrick-home"
+  | "tavern-shelves"
+  | "tavern-alcove"
 
 export type BackgroundFit =
   | "cover"
@@ -219,6 +221,46 @@ export const ENVIRONMENTAL_OBJECTS: Readonly<
       "The Miller is not at home.",
     firstTimeDescription:
       "This is the home of Miller Garrick."
+},
+      "tavern-shelves": {
+    id: "tavern-shelves",
+    backgroundId: "tavern",
+    backgroundImage: "/TavernInterior.png",
+    imageWidth: 1536,
+    imageHeight: 1024,
+    fit: "cover",
+    region: {
+      left: 0.67,
+      top: 0.36,
+      width: 0.09,
+      height: 0.2
+    },
+    name: "Tavern Shelf",
+    prompt: "Tavern Spirits",
+    description:
+      "Many of these spirits come from the grains and vineyards of the region. The fertile lands have kept Twell from seeing famin for ages",
+    firstTimeDescription:
+      "A number of fine looking spirits line the shelves."
+},
+      "tavern-alcove": {
+    id: "tavern-alcove",
+    backgroundId: "tavern",
+    backgroundImage: "/TavernInterior.png",
+    imageWidth: 1536,
+    imageHeight: 1024,
+    fit: "cover",
+    region: {
+      left: 0.19,
+      top: 0.13,
+      width: 0.11,
+      height: 0.2
+    },
+    name: "Kind Old Traveler",
+    prompt: "A kind old man",
+    description:
+      "He mumbles....",
+    firstTimeDescription:
+      "There is a kind old man seated in the alcove lost in thought."
 },
 }
 

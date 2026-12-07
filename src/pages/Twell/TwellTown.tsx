@@ -22,6 +22,9 @@ import { cleoDialogue } from "../../game/dialogue/twell/cleo"
 import { windmillMillerDialogue } from "../../game/dialogue/twell/windmillMiller"
 import { windmillApprenticeDialogue } from "../../game/dialogue/twell/windmillApprentice"
 import { windmillTravelerDialogue } from "../../game/dialogue/twell/windmillTraveler"
+import { tavernBarmaidDialogue } from "../../game/dialogue/twell/tavernBarmaid"
+import { tavernGuardDialogue } from "../../game/dialogue/twell/tavernGuard"
+import { tavernTravelerDialogue } from "../../game/dialogue/twell/tavernTraveler"
 
 import { useTwellAudio } from "./useTwellAudio"
 import { useTwellDialogue } from "./useTwellDialogue"
@@ -93,6 +96,12 @@ setShopMenuOpen,
     setWindmillApprenticeDialogueIndex,
     windmillTravelerDialogueIndex,
     setWindmillTravelerDialogueIndex,
+    tavernBarmaidDialogueIndex,
+    setTavernBarmaidDialogueIndex,
+    tavernGuardDialogueIndex,
+    setTavernGuardDialogueIndex,
+    tavernTravelerDialogueIndex,
+    setTavernTravelerDialogueIndex,
   } = useTwellDialogue(party, () => {
     setMayorUnlocked(true)
     setItemShopUnlocked(true)
@@ -178,6 +187,11 @@ setShopMenuOpen,
         onWindmillMillerClick={() => setWindmillMillerDialogueIndex(0)}
         onWindmillApprenticeClick={() => setWindmillApprenticeDialogueIndex(0)}
         onWindmillTravelerClick={() => setWindmillTravelerDialogueIndex(0)}
+        onEnterTavern={() => setActiveLocation("tavern")}
+        onLeaveTavern={() => setActiveLocation("windmillRow")}
+        onTavernBarmaidClick={() => setTavernBarmaidDialogueIndex(0)}
+        onTavernGuardClick={() => setTavernGuardDialogueIndex(0)}
+        onTavernTravelerClick={() => setTavernTravelerDialogueIndex(0)}
         onExitTwell={handleExitTwell}
         onSleep={handleSleep}
         sleepingQuartersUnlocked={sleepingQuartersUnlocked}
@@ -346,6 +360,39 @@ setShopMenuOpen,
               nextDialogueIndex(
                 windmillTravelerDialogueIndex,
                 windmillTravelerDialogue.length,
+              ),
+            ),
+        }}
+        tavernBarmaid={{
+          index: tavernBarmaidDialogueIndex,
+          lines: tavernBarmaidDialogue,
+          onContinue: () =>
+            setTavernBarmaidDialogueIndex(
+              nextDialogueIndex(
+                tavernBarmaidDialogueIndex,
+                tavernBarmaidDialogue.length,
+              ),
+            ),
+        }}
+        tavernGuard={{
+          index: tavernGuardDialogueIndex,
+          lines: tavernGuardDialogue,
+          onContinue: () =>
+            setTavernGuardDialogueIndex(
+              nextDialogueIndex(
+                tavernGuardDialogueIndex,
+                tavernGuardDialogue.length,
+              ),
+            ),
+        }}
+        tavernTraveler={{
+          index: tavernTravelerDialogueIndex,
+          lines: tavernTravelerDialogue,
+          onContinue: () =>
+            setTavernTravelerDialogueIndex(
+              nextDialogueIndex(
+                tavernTravelerDialogueIndex,
+                tavernTravelerDialogue.length,
               ),
             ),
         }}

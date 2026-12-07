@@ -17,10 +17,15 @@ import "./EnvironmentalLayer.css"
 
 type Props = {
   backgroundId: string
+  onObjectInteract?: (
+    object: EnvironmentalObjectDefinition,
+    firstTime: boolean
+  ) => boolean
 }
 
 export default function EnvironmentalLayer({
-  backgroundId
+  backgroundId,
+  onObjectInteract
 }: Props) {
   const { examinedObjects, examineObject } =
     useGame()
@@ -104,14 +109,19 @@ export default function EnvironmentalLayer({
             object.fit
           )}
           onClick={() => {
+            const firstTime =
+              !examinedObjects.includes(object.id)
+
+            examineObject(object.id)
+
+            if (onObjectInteract?.(object, firstTime)) {
+              return
+            }
+
             setSelected({
               object,
-              firstTime:
-                !examinedObjects.includes(
-                  object.id
-                )
+              firstTime
             })
-            examineObject(object.id)
           }}
           title={object.prompt}
           aria-label={object.prompt}

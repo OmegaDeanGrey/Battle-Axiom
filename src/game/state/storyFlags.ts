@@ -7,6 +7,7 @@ export type StoryFlag =
   | "questBoardUnlocked"
   | "windmillRowUnlocked"
   | "townOutskirtsUnlocked"
+  | "tavernUnlocked"
   | "outskirtsVisited"
 
 export type StoryFlags =
@@ -21,6 +22,7 @@ const INITIAL_STORY_FLAGS: StoryFlags = {
   questBoardUnlocked: false,
   windmillRowUnlocked: false,
   townOutskirtsUnlocked: false,
+  tavernUnlocked: false,
   outskirtsVisited: false
 }
 
@@ -53,6 +55,9 @@ export function createStoryFlags(
     townOutskirtsUnlocked:
       saved?.townOutskirtsUnlocked ??
       INITIAL_STORY_FLAGS.townOutskirtsUnlocked,
+    tavernUnlocked:
+      saved?.tavernUnlocked ??
+      INITIAL_STORY_FLAGS.tavernUnlocked,
     outskirtsVisited:
       saved?.outskirtsVisited ??
       INITIAL_STORY_FLAGS.outskirtsVisited
@@ -89,4 +94,29 @@ export function visitOutskirts(
     "outskirtsVisited",
     true
   )
+}
+
+export function unlockTavern(
+  flags: Readonly<StoryFlags>
+): StoryFlags {
+  return setStoryFlagValue(
+    flags,
+    "tavernUnlocked",
+    true
+  )
+}
+
+export function unlockTavernForEncounter(
+  flags: Readonly<StoryFlags>,
+  locationId: string,
+  encounterId: string
+): StoryFlags {
+  if (
+    locationId !== "twell-outskirts" ||
+    encounterId !== "king-goblin-ambush"
+  ) {
+    return flags
+  }
+
+  return unlockTavern(flags)
 }

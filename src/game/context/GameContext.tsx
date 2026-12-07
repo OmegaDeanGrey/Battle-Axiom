@@ -51,6 +51,7 @@ import {
   createStoryFlags,
   getStoryFlagValue,
   setStoryFlagValue,
+  unlockTavernForEncounter,
   visitOutskirts as visitOutskirtsFlags,
   type StoryFlag,
   type StoryFlags
@@ -513,6 +514,14 @@ export function GameProvider({
   ) {
     setCompletedScriptedEncounters(previous =>
       addCompletedScriptedEncounter(
+        previous,
+        locationId,
+        encounterId
+      )
+    )
+
+    setStoryFlags(previous =>
+      unlockTavernForEncounter(
         previous,
         locationId,
         encounterId

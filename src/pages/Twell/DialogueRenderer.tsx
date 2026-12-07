@@ -20,6 +20,9 @@ interface Props {
   windmillMiller: DialogueConfig
   windmillApprentice: DialogueConfig
   windmillTraveler: DialogueConfig
+  tavernBarmaid: DialogueConfig
+  tavernGuard: DialogueConfig
+  tavernTraveler: DialogueConfig
   story: DialogueConfig
 }
 
@@ -52,6 +55,9 @@ export default function DialogueRenderer(props: Props) {
       {renderDialogue(props.windmillMiller)}
       {renderDialogue(props.windmillApprentice)}
       {renderDialogue(props.windmillTraveler)}
+      {renderDialogue(props.tavernBarmaid)}
+      {renderDialogue(props.tavernGuard)}
+      {renderDialogue(props.tavernTraveler)}
       {renderDialogue(props.story)}
     </>
   )

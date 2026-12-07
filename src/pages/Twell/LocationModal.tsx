@@ -4,6 +4,10 @@ import { useState } from "react"
 import { useGame } from "../../game/context/GameContext"
 import EnvironmentalLayer from "../../game/components/EnvironmentalLayer"
 import {
+  ENVIRONMENTAL_OBJECTS
+} from "../../game/data/EnvironmentalObjectRegistry"
+import ArchitectTavernEncounter from "../../game/minigames/architect/components/ArchitectTavernEncounter"
+import {
   ItemRegistry,
   type ItemId
 } from "../../game/data/ItemRegistry"
@@ -18,6 +22,7 @@ export type Location =
   | "weaponShop"
   | "itemShop"
   | "windmillRow"
+  | "tavern"
   | "questBoard"
   | "mayor"
   | "inn"
@@ -35,6 +40,11 @@ interface Props {
   onWindmillMillerClick: () => void
   onWindmillApprenticeClick: () => void
   onWindmillTravelerClick: () => void
+  onEnterTavern: () => void
+  onLeaveTavern: () => void
+  onTavernBarmaidClick: () => void
+  onTavernGuardClick: () => void
+  onTavernTravelerClick: () => void
   onExitTwell: () => void
   sleepingQuartersUnlocked: boolean
   shopMenuOpen: boolean
@@ -59,6 +69,10 @@ const locationData: Record<
   windmillRow: {
     title: "Windmill Row",
     background: "/WindmillRow.png",
+  },
+  tavern: {
+    title: "Tavern",
+    background: "/TavernInterior.png",
   },
   questBoard: {
     title: "Quest Board",
@@ -85,6 +99,11 @@ export default function LocationModal({
   onWindmillMillerClick,
   onWindmillApprenticeClick,
   onWindmillTravelerClick,
+  onEnterTavern,
+  onLeaveTavern,
+  onTavernBarmaidClick,
+  onTavernGuardClick,
+  onTavernTravelerClick,
   onExitTwell,
   onCleoClick,
   onSleep,
@@ -96,6 +115,8 @@ export default function LocationModal({
 }: Props) {
   const [showSleepPrompt, setShowSleepPrompt] = useState(false)
   const [tavernBubbleOpen, setTavernBubbleOpen] = useState(false)
+  const [architectEncounter, setArchitectEncounter] =
+    useState<{ firstTime: boolean } | null>(null)
   const [selectedShopItem, setSelectedShopItem] =
   useState<ItemId | null>(null)
 const [selectedRelic, setSelectedRelic] =
@@ -116,6 +137,8 @@ const selectedRelicData = selectedRelic
   storyFlags,
   completedScriptedEncounters
 } = useGame()
+
+  const tavernUnlocked = storyFlags.tavernUnlocked
 
   if (!activeLocation) return null
 
@@ -478,7 +501,7 @@ function buySelectedRelic() {
     <button className="close-button" onClick={onClose}>
     X
     </button>
-    <h2>Sebastian's Goods</h2>
+    <h2 id="SebTitle">Sebastian's Goods</h2>
 
     {shopItems.map(itemId => {
       const item = ItemRegistry[itemId]
@@ -610,12 +633,20 @@ function buySelectedRelic() {
             <button
               id="windmill-tavern-entrance"
               className="tavern-entrance"
-              onClick={() => setTavernBubbleOpen(true)}
+              onClick={() => {
+                if (tavernUnlocked) {
+                  setTavernBubbleOpen(false)
+                  onEnterTavern()
+                  return
+                }
+
+                setTavernBubbleOpen(true)
+              }}
             >
               Tavern Entrance
             </button>
 
-            {tavernBubbleOpen && (
+            {tavernBubbleOpen && !tavernUnlocked && (
               <div
                 className="tavern-bubble"
                 onClick={() => setTavernBubbleOpen(false)}
@@ -631,6 +662,101 @@ function buySelectedRelic() {
               onClick={onExitTwell}
             >
               Exit To Outskirts
+            </button>
+          </div>
+        )}
+
+        {activeLocation === "tavern" && (
+          <div
+            id="tavern-modal"
+            style={{
+              backgroundImage: "url('/TavernInterior.png')",
+            }}
+          >
+            <EnvironmentalLayer
+              backgroundId="tavern"
+              onObjectInteract={(object, firstTime) => {
+                if (object.id !== "tavern-alcove") {
+                  return false
+                }
+
+                setArchitectEncounter({ firstTime })
+                return true
+              }}
+            />
+
+            {architectEncounter && (
+              <ArchitectTavernEncounter
+                firstTime={architectEncounter.firstTime}
+                description={
+                  ENVIRONMENTAL_OBJECTS["tavern-alcove"]
+                    .description
+                }
+                firstTimeDescription={
+                  ENVIRONMENTAL_OBJECTS["tavern-alcove"]
+                    .firstTimeDescription
+                }
+                onClose={() =>
+                  setArchitectEncounter(null)
+                }
+              />
+            )}
+
+            <button
+              className="windmill-close-button"
+              onClick={onClose}
+              aria-label="Close Tavern"
+            >
+              X
+            </button>
+
+            <video
+              className="tavern-fire-video fire-video"
+              autoPlay
+              loop
+              muted
+              playsInline
+              aria-hidden="true"
+            >
+              <source src="/fire.mp4" type="video/mp4" />
+            </video>
+
+            <button
+              id="tavern-barmaid-marker"
+              className="npc-marker"
+              onClick={onTavernBarmaidClick}
+              aria-label="Speak with the Barmaid"
+              title="Speak with the Barmaid"
+            >
+              ▼
+            </button>
+
+            <button
+              id="tavern-guard-marker"
+              className="npc-marker"
+              onClick={onTavernGuardClick}
+              aria-label="Speak with the Tavern Guard"
+              title="Speak with the Tavern Guard"
+            >
+              ▼
+            </button>
+
+            <button
+              id="tavern-traveler-marker"
+              className="npc-marker"
+              onClick={onTavernTravelerClick}
+              aria-label="Speak with the Tavern Traveler"
+              title="Speak with the Tavern Traveler"
+            >
+              ▼
+            </button>
+
+            <button
+              id="tavern-exit-button"
+              className="tavern-exit-button"
+              onClick={onLeaveTavern}
+            >
+              Leave Tavern
             </button>
           </div>
         )}

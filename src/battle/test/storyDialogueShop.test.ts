@@ -34,6 +34,8 @@ import {
   createStoryFlags,
   getStoryFlagValue,
   setStoryFlagValue,
+  unlockTavern,
+  unlockTavernForEncounter,
   visitOutskirts
 } from "../../game/state/storyFlags"
 
@@ -84,6 +86,42 @@ test("story flags update immutably and hydrate from saved data", () => {
   assert.deepEqual(
     createStoryFlags({ outskirtsVisited: true }),
     { ...initial, outskirtsVisited: true }
+  )
+})
+
+test("tavern unlock flag is derived only from the King Goblin encounter", () => {
+  const initial = createStoryFlags()
+
+  assert.equal(initial.tavernUnlocked, false)
+  assert.equal(
+    unlockTavernForEncounter(
+      initial,
+      "twell-outskirts",
+      "random-encounter"
+    ),
+    initial
+  )
+  assert.equal(
+    unlockTavernForEncounter(
+      initial,
+      "other-location",
+      "king-goblin-ambush"
+    ),
+    initial
+  )
+
+  const unlocked = unlockTavernForEncounter(
+    initial,
+    "twell-outskirts",
+    "king-goblin-ambush"
+  )
+
+  assert.equal(initial.tavernUnlocked, false)
+  assert.equal(unlocked.tavernUnlocked, true)
+  assert.equal(unlockTavern(unlocked), unlocked)
+  assert.deepEqual(
+    createStoryFlags({ tavernUnlocked: true }),
+    { ...initial, tavernUnlocked: true }
   )
 })
 

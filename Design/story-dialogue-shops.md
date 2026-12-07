@@ -20,9 +20,11 @@ Key files:
 
 `outskirtsVisited` is set when the player enters `/battle/twell-outskirts`
 (`BattleScreen` in `src/App.tsx`), before any battle result is applied. The
-King Goblin defeat remains recorded only in `completedScriptedEncounters` via
-`applyBattleResult` → `completeScriptedEncounter`; do not add a duplicate story
-flag for it. Losing the battle still leaves `outskirtsVisited` set.
+King Goblin defeat remains recorded in `completedScriptedEncounters` via
+`applyBattleResult` → `completeScriptedEncounter`. Completing that encounter
+also derives the separate `tavernUnlocked` flag through
+`unlockTavernForEncounter`; this is an unlock marker, not a duplicate defeat
+record. Losing the battle still leaves `outskirtsVisited` set.
 
 All state persists for the current React session (route changes included). No
 localStorage save/load exists yet. `createStoryFlags(saved)` accepts a partial

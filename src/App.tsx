@@ -1,8 +1,13 @@
 import {
   useGame,
-  type BattleResult
+  type BattleResult,
+  type InventoryId
 }
 from "./game/context/GameContext"
+import type { StoryFlags }
+from "./game/state/storyFlags"
+import { resolveKeyItemRewards }
+from "./battle/engine/keyItemRewards"
 import "./App.css"
 import type { Relationship }
 from "./battle/models/relationship"
@@ -66,7 +71,9 @@ export default function App() {
     relationships,
     completedScriptedEncounters,
     applyBattleResult,
-    visitOutskirts
+    visitOutskirts,
+    storyFlags,
+    inventory
   } = useGame()
 
 
@@ -122,6 +129,8 @@ export default function App() {
               }
               applyBattleResult={applyBattleResult}
               visitOutskirts={visitOutskirts}
+              storyFlags={storyFlags}
+              inventory={inventory}
             />
           }
         />
@@ -137,6 +146,8 @@ export default function App() {
               }
               applyBattleResult={applyBattleResult}
               visitOutskirts={visitOutskirts}
+              storyFlags={storyFlags}
+              inventory={inventory}
             />
           }
         />
@@ -161,6 +172,10 @@ type BattleScreenProps = {
     result: BattleResult
   ) => void
   visitOutskirts: () => void
+  storyFlags: Readonly<StoryFlags>
+  inventory: Readonly<
+    Partial<Record<InventoryId, number>>
+  >
 }
 
 function BattleRoute(
@@ -186,7 +201,9 @@ function BattleScreen({
   relationships,
   completedScriptedEncounters,
   applyBattleResult,
-  visitOutskirts
+  visitOutskirts,
+  storyFlags,
+  inventory
 }: {
   locationId: string
   party: Unit[]
@@ -196,6 +213,10 @@ function BattleScreen({
     result: BattleResult
   ) => void
   visitOutskirts: () => void
+  storyFlags: Readonly<StoryFlags>
+  inventory: Readonly<
+    Partial<Record<InventoryId, number>>
+  >
 }) {
 
   const navigate = useNavigate()
@@ -279,6 +300,19 @@ function BattleScreen({
         heroProgress
       )
 
+    const keyItems =
+      outcome === "victory"
+        ? resolveKeyItemRewards({
+            isScripted:
+              battleSetup.encounter.isScripted,
+            locationId,
+            encounterId:
+              battleSetup.encounter.encounterId,
+            storyFlags,
+            inventory
+          })
+        : undefined
+
     return {
       battleInstanceId: battle.id,
       locationId,
@@ -287,6 +321,7 @@ function BattleScreen({
       isScripted: battleSetup.encounter.isScripted,
       outcome,
       reward,
+      keyItems,
       heroProgress,
       finalUnits,
       conclusion:

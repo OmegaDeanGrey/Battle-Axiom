@@ -152,6 +152,17 @@
   margin-top: 2px;
 }
 
+.party-screen-inventory-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.party-screen-inventory-column {
+  min-width: 0;
+}
+
 .party-screen-items {
   display: flex;
   flex-direction: column;
@@ -437,4 +448,16 @@
 
 .party-item-feedback.is-error {
   color: #f0a3a3;
+}
+
+@media (max-width: 980px) {
+  .party-screen-inventory-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .party-screen-inventory-columns {
+    grid-template-columns: 1fr;
+  }
 }

@@ -17,6 +17,7 @@ import {
   getAvailableShopItems
 } from "../../game/data/shopInventory"
 import type { InventoryId } from "../../game/context/GameContext"
+import { GARRICK_DIALOGUE_IDS } from "../../game/dialogue/twell/windmillMillerConditional"
 
 export type Location =
   | "weaponShop"
@@ -125,6 +126,8 @@ const [selectedRelic, setSelectedRelic] =
     useState("")
   const [pendingPurchase, setPendingPurchase] =
     useState<InventoryId | null>(null)
+  const [garrickResidenceMessage, setGarrickResidenceMessage] =
+    useState("")
 
 const selectedRelicData = selectedRelic
   ? RelicRegistry[selectedRelic]
@@ -135,7 +138,10 @@ const selectedRelicData = selectedRelic
   inventory,
   purchase,
   storyFlags,
-  completedScriptedEncounters
+  completedScriptedEncounters,
+  deliveredDialogueIds,
+  addItem,
+  setStoryFlag
 } = useGame()
 
   const tavernUnlocked = storyFlags.tavernUnlocked
@@ -588,11 +594,38 @@ function buySelectedRelic() {
               backgroundImage: "url('/WindmillRow.png')",
             }}
           >
-            <EnvironmentalLayer backgroundId="windmillRow" />
+            <EnvironmentalLayer
+              backgroundId="windmillRow"
+              onObjectInteract={(object) => {
+                if (object.id !== "garrick-home") {
+                  return false
+                }
+
+                const rewardDialogueCompleted =
+                  deliveredDialogueIds.includes(
+                    GARRICK_DIALOGUE_IDS.reward
+                  )
+                const alreadyClaimed =
+                  storyFlags.garrickRewardClaimed
+
+                if (rewardDialogueCompleted && !alreadyClaimed) {
+                  addItem("exquisiteBreastPlate")
+                  setStoryFlag("garrickRewardClaimed", true)
+                  setGarrickResidenceMessage(
+                    "You found an Exquisite BreastPlate hidden inside."
+                  )
+                } else {
+                  setGarrickResidenceMessage("")
+                }
+
+                return false
+              }}
+            />
             <button
               className="windmill-close-button"
               onClick={() => {
                 setTavernBubbleOpen(false)
+                setGarrickResidenceMessage("")
                 onClose()
               }}
               aria-label="Close Windmill Row"
@@ -603,7 +636,10 @@ function buySelectedRelic() {
             <button
               id="windmill-miller-marker"
               className="npc-marker"
-              onClick={onWindmillMillerClick}
+              onClick={() => {
+                setGarrickResidenceMessage("")
+                onWindmillMillerClick()
+              }}
               aria-label="Speak to Miller Garrick"
               title="Speak to Miller Garrick"
             >
@@ -635,6 +671,7 @@ function buySelectedRelic() {
               className="tavern-entrance"
               onClick={() => {
                 if (tavernUnlocked) {
+                  setGarrickResidenceMessage("")
                   setTavernBubbleOpen(false)
                   onEnterTavern()
                   return
@@ -659,10 +696,19 @@ function buySelectedRelic() {
             <button
               id="windmill-exit-twell"
               className="windmill-exit-button"
-              onClick={onExitTwell}
+              onClick={() => {
+                setGarrickResidenceMessage("")
+                onExitTwell()
+              }}
             >
               Exit To Outskirts
             </button>
+
+            {garrickResidenceMessage && (
+              <div className="tavern-bubble" role="status">
+                <p>{garrickResidenceMessage}</p>
+              </div>
+            )}
           </div>
         )}
 

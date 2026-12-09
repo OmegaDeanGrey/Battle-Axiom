@@ -3,7 +3,9 @@ import { useNavigate } from "react-router-dom"
 import { useGame } from "../../game/context/GameContext"
 
 import { gateGuardDialogue } from "../../game/dialogue/twell/gateGuard"
+import { GATE_GUARD_DIALOGUES } from "../../game/dialogue/twell/gateGuardConditional"
 import { innDialogue, innMorningGreeting } from "../../game/dialogue/twell/innKeeper"
+import { INNKEEPER_DIALOGUES } from "../../game/dialogue/twell/innKeeperConditional"
 import { innPatron1Dialogue } from "../../game/dialogue/twell/innPatron1"
 import { innPatron2Dialogue } from "../../game/dialogue/twell/innPatron2"
 import { villagerDialogue } from "../../game/dialogue/twell/villager"
@@ -20,6 +22,7 @@ import {
 import { mayorDialogue } from "../../game/dialogue/twell/mayor"
 import { cleoDialogue } from "../../game/dialogue/twell/cleo"
 import { windmillMillerDialogue } from "../../game/dialogue/twell/windmillMiller"
+import { GARRICK_DIALOGUES } from "../../game/dialogue/twell/windmillMillerConditional"
 import { windmillApprenticeDialogue } from "../../game/dialogue/twell/windmillApprentice"
 import { windmillTravelerDialogue } from "../../game/dialogue/twell/windmillTraveler"
 import { tavernBarmaidDialogue } from "../../game/dialogue/twell/tavernBarmaid"
@@ -117,6 +120,22 @@ setShopMenuOpen,
   const [weaponShopMenuOpen, setWeaponShopMenuOpen] = useState(false)
   const [activeSebastianDialogue, setActiveSebastianDialogue] =
     useState<ConditionalDialogueEntry | null>(null)
+  const [activeGateGuardDialogue] =
+    useState<ConditionalDialogueEntry | null>(() =>
+      selectDialogue(
+        GATE_GUARD_DIALOGUES,
+        createDialogueContext({
+          storyFlags,
+          deliveredDialogueIds,
+          completedScriptedEncounters,
+          examinedObjects
+        })
+      ) ?? null
+    )
+  const [activeInnKeeperDialogue, setActiveInnKeeperDialogue] =
+    useState<ConditionalDialogueEntry | null>(null)
+  const [activeGarrickDialogue, setActiveGarrickDialogue] =
+    useState<ConditionalDialogueEntry | null>(null)
 
   function handleSleep() {
     setActiveLocation(null)
@@ -137,19 +156,38 @@ setShopMenuOpen,
     return next >= length ? -1 : next
   }
 
-  function handleSebastianClick() {
-    const selected = selectDialogue(
-      SEBASTIAN_DIALOGUES,
-      createDialogueContext({
-        storyFlags,
-        deliveredDialogueIds,
-        completedScriptedEncounters,
-        examinedObjects
-      })
+  function selectNpcDialogue(
+    entries: readonly ConditionalDialogueEntry[]
+  ): ConditionalDialogueEntry | null {
+    return (
+      selectDialogue(
+        entries,
+        createDialogueContext({
+          storyFlags,
+          deliveredDialogueIds,
+          completedScriptedEncounters,
+          examinedObjects
+        })
+      ) ?? null
     )
+  }
 
-    setActiveSebastianDialogue(selected ?? null)
+  function handleSebastianClick() {
+    const selected = selectNpcDialogue(SEBASTIAN_DIALOGUES)
+    setActiveSebastianDialogue(selected)
     setSebastianDialogueIndex(selected ? 0 : -1)
+  }
+
+  function handleInnKeeperClick() {
+    const selected = selectNpcDialogue(INNKEEPER_DIALOGUES)
+    setActiveInnKeeperDialogue(selected)
+    setInnDialogueIndex(selected ? 0 : -1)
+  }
+
+  function handleWindmillMillerClick() {
+    const selected = selectNpcDialogue(GARRICK_DIALOGUES)
+    setActiveGarrickDialogue(selected)
+    setWindmillMillerDialogueIndex(selected ? 0 : -1)
   }
 
   return (
@@ -181,10 +219,10 @@ setShopMenuOpen,
         onClose={() => setActiveLocation(null)}
         onInnPatron1Click={() => setInnPatron1DialogueIndex(0)}
         onInnPatron2Click={() => setInnPatron2DialogueIndex(0)}
-        onInnKeeperClick={() => setInnDialogueIndex(0)}
+        onInnKeeperClick={handleInnKeeperClick}
         onSebastianClick={handleSebastianClick}
         onMayorClick={() => setMayorDialogueIndex(0)}
-        onWindmillMillerClick={() => setWindmillMillerDialogueIndex(0)}
+        onWindmillMillerClick={handleWindmillMillerClick}
         onWindmillApprenticeClick={() => setWindmillApprenticeDialogueIndex(0)}
         onWindmillTravelerClick={() => setWindmillTravelerDialogueIndex(0)}
         onEnterTavern={() => setActiveLocation("tavern")}
@@ -205,11 +243,17 @@ setShopMenuOpen,
       <DialogueRenderer
         gateGuard={{
           index: gateDialogueIndex,
-          lines: gateGuardDialogue,
-          onContinue: () =>
-            setGateDialogueIndex(
-              nextDialogueIndex(gateDialogueIndex, gateGuardDialogue.length),
-            ),
+          lines: activeGateGuardDialogue?.lines ?? gateGuardDialogue,
+          onContinue: () => {
+            const entry = activeGateGuardDialogue
+            const next = gateDialogueIndex + 1
+            if (!entry || next >= entry.lines.length) {
+              if (entry) completeDialogue(entry)
+              setGateDialogueIndex(-1)
+              return
+            }
+            setGateDialogueIndex(next)
+          },
         }}
         innPatron1={{
           index: innPatron1DialogueIndex,
@@ -235,15 +279,18 @@ setShopMenuOpen,
         }}
         innKeeper={{
           index: innDialogueIndex,
-          lines: innDialogue,
+          lines: activeInnKeeperDialogue?.lines ?? innDialogue,
           onContinue: () => {
+            const entry = activeInnKeeperDialogue
             const next = innDialogueIndex + 1
-            if (next >= innDialogue.length) {
+            if (!entry || next >= entry.lines.length) {
+              if (entry) completeDialogue(entry)
               setSleepingQuartersUnlocked(true)
               setInnDialogueIndex(-1)
-            } else {
-              setInnDialogueIndex(next)
+              setActiveInnKeeperDialogue(null)
+              return
             }
+            setInnDialogueIndex(next)
           },
         }}
         innMorning={{
@@ -332,14 +379,18 @@ setShopMenuOpen,
         }}
         windmillMiller={{
           index: windmillMillerDialogueIndex,
-          lines: windmillMillerDialogue,
-          onContinue: () =>
-            setWindmillMillerDialogueIndex(
-              nextDialogueIndex(
-                windmillMillerDialogueIndex,
-                windmillMillerDialogue.length,
-              ),
-            ),
+          lines: activeGarrickDialogue?.lines ?? windmillMillerDialogue,
+          onContinue: () => {
+            const entry = activeGarrickDialogue
+            const next = windmillMillerDialogueIndex + 1
+            if (!entry || next >= entry.lines.length) {
+              if (entry) completeDialogue(entry)
+              setWindmillMillerDialogueIndex(-1)
+              setActiveGarrickDialogue(null)
+              return
+            }
+            setWindmillMillerDialogueIndex(next)
+          },
         }}
         windmillApprentice={{
           index: windmillApprenticeDialogueIndex,

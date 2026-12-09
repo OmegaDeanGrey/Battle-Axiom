@@ -17,6 +17,7 @@ import type {
 from "../data/ItemRegistry"
 
 import type { RelicId } from "../data/RelicRegistry"
+import type { KeyItemId } from "../data/KeyItemRegistry"
 import {
   evaluatePurchase,
   type PurchaseReason
@@ -39,6 +40,10 @@ import {
 import type {
   BattleRewardResult
 } from "../../battle/engine/rewards"
+import {
+  resolveKeyItemRewards,
+  type KeyItemRewardDrop
+} from "../../battle/engine/keyItemRewards"
 import type {
   HeroRewardProgress
 } from "../../battle/progression/resolveBattleOutcome"
@@ -63,7 +68,7 @@ import type {
   ConditionalDialogueEntry
 } from "../dialogue/conditionalDialogue"
 
-export type InventoryId = ItemId | RelicId
+export type InventoryId = ItemId | RelicId | KeyItemId
 
 export type PurchaseOutcome =
   | { ok: true }
@@ -80,6 +85,7 @@ export type BattleResult = {
   isScripted: boolean
   outcome: "victory" | "defeat"
   reward?: BattleRewardResult
+  keyItems?: KeyItemRewardDrop[]
   heroProgress: HeroRewardProgress[]
   finalUnits: Unit[]
   conclusion?: string
@@ -305,6 +311,12 @@ export function GameProvider({
       createStoryFlags()
     )
 
+  const storyFlagsRef = useRef(storyFlags)
+
+  useEffect(() => {
+    storyFlagsRef.current = storyFlags
+  }, [storyFlags])
+
   const setStoryFlag = useCallback((
     flag: StoryFlag,
     value = true
@@ -496,6 +508,26 @@ export function GameProvider({
       for (const drop of result.reward.items) {
         addItem(drop.itemId, drop.quantity)
       }
+    }
+
+    const keyItemRewards = resolveKeyItemRewards({
+      isScripted: result.isScripted,
+      locationId: result.locationId,
+      encounterId: result.encounterId,
+      storyFlags: storyFlagsRef.current,
+      inventory: inventoryRef.current
+    })
+
+    for (const drop of keyItemRewards) {
+      addItem(drop.itemId, drop.quantity)
+    }
+
+    if (
+      keyItemRewards.some(
+        drop => drop.itemId === "goblinKingCrown"
+      )
+    ) {
+      setStoryFlag("goblinKingCrownClaimed", true)
     }
 
     if (

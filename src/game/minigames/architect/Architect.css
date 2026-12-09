@@ -79,7 +79,7 @@
   background:
     linear-gradient(
       180deg,
-      rgba(48, 40, 30, 0.94),
+      rgba(8, 7, 6, 0.94),
       rgba(28, 24, 19, 0.98)
     );
   border: 1px solid rgba(200, 164, 92, 0.26);
@@ -247,7 +247,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: clamp(96px, 14vw, 150px);
+  width: clamp(180px, 18vw, 280px);
   aspect-ratio: 7 / 8;
   filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.48));
 }
@@ -270,6 +270,8 @@
   position: relative;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+  z-index: 1;
 }
 
 /* Dialogue encounter */
@@ -417,7 +419,7 @@
 }
 
 .architect-wager__portrait .architect-portrait {
-  width: clamp(100px, 16vw, 140px);
+  width: clamp(140px, 20vw, 200px);
 }
 
 .architect-wager h2 {

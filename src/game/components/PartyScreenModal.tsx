@@ -11,8 +11,13 @@ import {
   isFieldUsableItem
 } from "../items/fieldItemUse"
 import {
-  RelicRegistry
+  RelicRegistry,
+  isRelicId
 } from "../data/RelicRegistry"
+import {
+  KeyItemRegistry,
+  isKeyItemId
+} from "../data/KeyItemRegistry"
 import PartySynergyPanel from "./PartySynergyPanel"
 import SkillTreeScreen from "./SkillTreeScreen"
 import RelationshipPanel from "./RelationshipPanel"
@@ -79,6 +84,18 @@ export default function PartyScreenModal({
       string,
       number
     ][]
+
+  const itemEntries = inventoryEntries.filter(
+    ([itemId]) => isItemId(itemId)
+  )
+
+  const relicEntries = inventoryEntries.filter(
+    ([itemId]) => isRelicId(itemId)
+  )
+
+  const keyItemEntries = inventoryEntries.filter(
+    ([itemId]) => isKeyItemId(itemId)
+  )
 
   const selectedHero =
     party.find(
@@ -272,74 +289,160 @@ export default function PartyScreenModal({
             </section>
 
             <section className="party-screen-section">
-              <h2>Items</h2>
-              {inventoryEntries.length === 0 ? (
-                <p className="party-screen-empty">
-                  No items.
-                </p>
-              ) : (
-                <div className="party-screen-items">
-                  {inventoryEntries.map(
-                    ([itemId, quantity]) => {
-                      const item = isItemId(itemId)
-                        ? ItemRegistry[itemId]
-                        : RelicRegistry[
-                            itemId as keyof typeof RelicRegistry
-                          ]
+              <div className="party-screen-inventory-columns">
+                <div className="party-screen-inventory-column">
+                  <h2>Items</h2>
+                  {itemEntries.length === 0 ? (
+                    <p className="party-screen-empty">
+                      No items.
+                    </p>
+                  ) : (
+                    <div className="party-screen-items">
+                      {itemEntries.map(([itemId, quantity]) => {
+                        const item = ItemRegistry[
+                          itemId as keyof typeof ItemRegistry
+                        ]
 
-                      if (!item) return null
+                        if (!item) return null
 
-                      const isRelic =
-                        !isItemId(itemId)
-
-                      return (
-                        <div
-                          key={itemId}
-                          className="party-screen-item"
-                        >
-                          {"image" in item && item.image && (
-                            <img
-                              src={item.image}
-                              alt={item.name}
-                              className="party-screen-item-image"
-                            />
-                          )}
-                          <div className="party-screen-item-info">
-                            <div className="party-screen-item-name">
-                              {item.name}
-                              {isRelic && " (Relic)"}
-                            </div>
-                            <div className="party-screen-item-desc">
-                              {item.description}
-                            </div>
-                            {isItemId(itemId) && (
-                              <div className="party-screen-item-effect">
-                                Effect: {describeItemEffects(itemId)}
+                        return (
+                          <div
+                            key={itemId}
+                            className="party-screen-item"
+                          >
+                            {"image" in item && item.image && (
+                              <img
+                                src={item.image}
+                                alt={item.name}
+                                className="party-screen-item-image"
+                              />
+                            )}
+                            <div className="party-screen-item-info">
+                              <div className="party-screen-item-name">
+                                {item.name}
                               </div>
+                              <div className="party-screen-item-desc">
+                                {item.description}
+                              </div>
+                              {isItemId(itemId) && (
+                                <div className="party-screen-item-effect">
+                                  Effect: {describeItemEffects(itemId)}
+                                </div>
+                              )}
+                            </div>
+                            <div className="party-screen-item-qty">
+                              x{quantity}
+                            </div>
+                            {isFieldUsableItem(itemId) && (
+                              <button
+                                type="button"
+                                className="party-screen-item-use"
+                                onClick={() => {
+                                  setActiveItemId(itemId)
+                                  setSelectedTargetId(null)
+                                  setItemFeedback(null)
+                                }}
+                              >
+                                Use
+                              </button>
                             )}
                           </div>
-                          <div className="party-screen-item-qty">
-                            x{quantity}
-                          </div>
-                          {isFieldUsableItem(itemId) && (
-                            <button
-                              type="button"
-                              className="party-screen-item-use"
-                              onClick={() => {
-                                setActiveItemId(itemId)
-                                setSelectedTargetId(null)
-                                setItemFeedback(null)
-                              }}
-                            >
-                              Use
-                            </button>
-                          )}
-                        </div>
-                      )
-                    }
+                        )
+                      })}
+                    </div>
                   )}
                 </div>
-              )}
+
+                <div className="party-screen-inventory-column">
+                  <h2>Relics</h2>
+                  {relicEntries.length === 0 ? (
+                    <p className="party-screen-empty">
+                      No relics.
+                    </p>
+                  ) : (
+                    <div className="party-screen-items">
+                      {relicEntries.map(([itemId, quantity]) => {
+                        const item = RelicRegistry[
+                          itemId as keyof typeof RelicRegistry
+                        ]
+
+                        if (!item) return null
+
+                        return (
+                          <div
+                            key={itemId}
+                            className="party-screen-item"
+                          >
+                            {item.image && (
+                              <img
+                                src={item.image}
+                                alt={item.name}
+                                className="party-screen-item-image"
+                              />
+                            )}
+                            <div className="party-screen-item-info">
+                              <div className="party-screen-item-name">
+                                {item.name}
+                              </div>
+                              <div className="party-screen-item-desc">
+                                {item.description}
+                              </div>
+                            </div>
+                            <div className="party-screen-item-qty">
+                              x{quantity}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="party-screen-inventory-column">
+                  <h2>Key Items</h2>
+                  {keyItemEntries.length === 0 ? (
+                    <p className="party-screen-empty">
+                      No key items.
+                    </p>
+                  ) : (
+                    <div className="party-screen-items">
+                      {keyItemEntries.map(([itemId, quantity]) => {
+                        const item = KeyItemRegistry[
+                          itemId as keyof typeof KeyItemRegistry
+                        ]
+
+                        if (!item) return null
+
+                        return (
+                          <div
+                            key={itemId}
+                            className="party-screen-item"
+                          >
+                            {item.image && (
+                              <img
+                                src={item.image}
+                                alt={item.name}
+                                className="party-screen-item-image"
+                              />
+                            )}
+                            <div className="party-screen-item-info">
+                              <div className="party-screen-item-name">
+                                {item.name}
+                              </div>
+                              <div className="party-screen-item-desc">
+                                {item.description}
+                              </div>
+                            </div>
+                            <div className="party-screen-item-qty">
+                              x{quantity}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
             </section>
           </>
         )}

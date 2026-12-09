@@ -1,5 +1,6 @@
 import type { BattleResult } from "../../game/context/GameContext"
 import { ItemRegistry } from "../../game/data/ItemRegistry"
+import { KeyItemRegistry } from "../../game/data/KeyItemRegistry"
 
 import "./BattleResolutionModal.css"
 
@@ -193,6 +194,46 @@ export default function BattleResolutionModal({
             </p>
           )}
         </section>
+
+        {result.keyItems &&
+          result.keyItems.length > 0 && (
+            <section className="battle-resolution-section">
+              <h3>Key Items</h3>
+
+              <div className="battle-resolution-items">
+                {result.keyItems.map(drop => {
+                  const item =
+                    KeyItemRegistry[drop.itemId]
+
+                  return (
+                    <div
+                      key={drop.itemId}
+                      className="battle-resolution-item"
+                    >
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="battle-resolution-item__image"
+                      />
+
+                      <div className="battle-resolution-item__body">
+                        <div className="battle-resolution-item__name">
+                          {item.name}
+                        </div>
+                        <div className="battle-resolution-item__rarity">
+                          Key Item
+                        </div>
+                      </div>
+
+                      <div className="battle-resolution-item__qty">
+                        x{drop.quantity}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          )}
 
         <div className="battle-resolution-actions">
           <button

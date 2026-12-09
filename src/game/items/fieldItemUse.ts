@@ -19,6 +19,9 @@ import {
 import {
   isRelicId
 } from "../data/RelicRegistry"
+import {
+  isKeyItemId
+} from "../data/KeyItemRegistry"
 
 export type FieldItemInventory = Readonly<
   Partial<Record<string, number>>
@@ -267,15 +270,22 @@ export function applyFieldItemUse(
   itemId: string
 ): FieldItemUseResult {
   if (!isItemId(itemId)) {
-    return isRelicId(itemId)
-      ? failure(
-          "not-usable",
-          "Relics cannot be consumed."
-        )
-      : failure(
-          "unknown-item",
-          "That item does not exist."
-        )
+    if (isRelicId(itemId)) {
+      return failure(
+        "not-usable",
+        "Relics cannot be consumed."
+      )
+    }
+    if (isKeyItemId(itemId)) {
+      return failure(
+        "not-usable",
+        "Key items cannot be used."
+      )
+    }
+    return failure(
+      "unknown-item",
+      "That item does not exist."
+    )
   }
 
   if (!isFieldUsableItem(itemId)) {

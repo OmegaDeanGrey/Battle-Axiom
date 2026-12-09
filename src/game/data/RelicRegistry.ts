@@ -3,6 +3,7 @@ export type RelicId =
   | "leatherBracers"
   | "ancientHelm"
   | "twellianStone"
+  | "exquisiteBreastPlate"
 
 export interface Relic {
   id: RelicId
@@ -83,6 +84,20 @@ export const RelicRegistry: Record<RelicId, Relic> = {
     rarity: "uncommon",
     stats: {
       defense: 8,
+    },
+  },
+
+  exquisiteBreastPlate: {
+    id: "exquisiteBreastPlate",
+    name: "Exquisite BreastPlate",
+    description:
+      "A finely worked breastplate hidden away by Miller Garrick. It was made to be worn by someone Twell could count on.",
+    price: 0,
+    image: "/ExquisiteBreastplate.png",
+    type: "armor",
+    rarity: "rare",
+    stats: {
+      defense: 10,
     },
   },
 }

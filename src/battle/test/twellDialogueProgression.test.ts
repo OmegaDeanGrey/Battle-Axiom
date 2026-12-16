@@ -17,7 +17,12 @@ import {
   INNKEEPER_DIALOGUE_IDS,
   innKeeperRepeatDialogue
 } from "../../game/dialogue/twell/innKeeperConditional"
-import { innDialogue } from "../../game/dialogue/twell/innKeeper"
+import {
+  innDialogue,
+  innMorningGreeting,
+  innMorningGreetingRepeat,
+  selectInnMorningGreeting
+} from "../../game/dialogue/twell/innKeeper"
 import {
   GARRICK_DIALOGUES,
   GARRICK_DIALOGUE_IDS,
@@ -73,6 +78,62 @@ test("innkeeper shows intro once then repeat greeting and intro is preserved", (
   assert.equal(
     repeat.lines[0]?.text,
     "Welcome Back friends, take a seat anywhere"
+  )
+})
+
+test("innkeeper morning greeting invites the party on the first stay only", () => {
+  const firstStay = selectInnMorningGreeting({
+    firstOvernightStay: true,
+    hasSpokenWithMayor: false
+  })
+
+  assert.deepEqual(firstStay, innMorningGreeting)
+  assert.equal(
+    firstStay[0]?.text,
+    "Good morning...the Mayor sends word he wants to speak with ye"
+  )
+
+  const secondStay = selectInnMorningGreeting({
+    firstOvernightStay: false,
+    hasSpokenWithMayor: false
+  })
+
+  assert.deepEqual(
+    secondStay,
+    innMorningGreetingRepeat
+  )
+  assert.notDeepEqual(
+    secondStay,
+    innMorningGreeting
+  )
+})
+
+test("innkeeper morning greeting is friendly when the Mayor was already met", () => {
+  const firstStayAfterMayor =
+    selectInnMorningGreeting({
+      firstOvernightStay: true,
+      hasSpokenWithMayor: true
+    })
+
+  assert.deepEqual(
+    firstStayAfterMayor,
+    innMorningGreetingRepeat
+  )
+
+  const laterStayAfterMayor =
+    selectInnMorningGreeting({
+      firstOvernightStay: false,
+      hasSpokenWithMayor: true
+    })
+
+  assert.deepEqual(
+    laterStayAfterMayor,
+    innMorningGreetingRepeat
+  )
+
+  assert.equal(
+    innMorningGreetingRepeat[0]?.text,
+    "Good morning to ye, friends. I hope ye slept well."
   )
 })
 

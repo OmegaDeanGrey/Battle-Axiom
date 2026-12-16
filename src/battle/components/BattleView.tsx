@@ -15,6 +15,8 @@ import AbilityBar from "./AbilityBar"
 import BattleLog from "./BattleLog"
 import BattleStage from "../visuals/BattleStage"
 import { useBattlePresentation } from "../visuals/useBattlePresentation"
+import { BATTLE_TICK_MS } from "../engine/battleEngine"
+import { useBattleAutoTick } from "../hooks/useBattleAutoTick"
 import { getBattleBackground } from "../visuals/battleVisualAssets"
 
 import DialogueBox from "../../game/components/DialogueBox"
@@ -75,6 +77,11 @@ export default function BattleView({
   const { inventory, removeItem } =
     useGame()
 
+  const [displayedTimelines, setDisplayedTimelines] =
+    useState<Record<string, number>>(() => ({}))
+  const displayedTimelinesRef = useRef<Record<string, number>>({})
+  const timelineFrameRef = useRef<number | null>(null)
+
   const [dialogueGate, setDialogueGate] =
     useState(() =>
       createDialogueGateState(
@@ -112,6 +119,113 @@ export default function BattleView({
     })
 
   const isBusy = presentation.isPresenting
+
+  useEffect(() => {
+    const shouldAnimate =
+      !battle.winner &&
+      !dialogueActive &&
+      !inputLocked &&
+      !isBusy &&
+      !battle.currentActorId
+
+    if (!shouldAnimate) {
+      if (timelineFrameRef.current !== null) {
+        window.cancelAnimationFrame(
+          timelineFrameRef.current
+        )
+        timelineFrameRef.current = null
+      }
+      displayedTimelinesRef.current = {}
+      return
+    }
+
+    let last = performance.now()
+
+    const frame = (now: number) => {
+      const delta = Math.min(100, now - last)
+      last = now
+      let changed = false
+      const next = {
+        ...displayedTimelinesRef.current
+      }
+
+      for (const unit of battle.units) {
+        if (unit.hp <= 0) {
+          if (next[unit.id] !== unit.timeline) {
+            next[unit.id] = unit.timeline
+            changed = true
+          }
+          continue
+        }
+
+        const current =
+          next[unit.id] ?? unit.timeline
+        const base =
+          current < unit.timeline
+            ? current
+            : unit.timeline
+        const effectiveSpeed =
+          unit.speed *
+          (1 + (unit.statuses ?? []).reduce(
+            (sum, status) =>
+              sum + (status.modifiers?.speedPercent ?? 0),
+            0
+          ))
+        const advanced = Math.min(
+          100,
+          base + (Math.max(0, effectiveSpeed) * delta) / BATTLE_TICK_MS
+        )
+        const value = Math.max(
+          unit.timeline,
+          Math.min(100, advanced)
+        )
+
+        if (Math.abs(value - current) > 0.01) {
+          next[unit.id] = value
+          changed = true
+        }
+      }
+
+      if (changed) {
+        displayedTimelinesRef.current = next
+        setDisplayedTimelines(next)
+      }
+
+      timelineFrameRef.current =
+        window.requestAnimationFrame(frame)
+    }
+
+    timelineFrameRef.current =
+      window.requestAnimationFrame(frame)
+
+    return () => {
+      if (timelineFrameRef.current !== null) {
+        window.cancelAnimationFrame(
+          timelineFrameRef.current
+        )
+        timelineFrameRef.current = null
+      }
+    }
+  }, [
+    battle.units,
+    battle.winner,
+    battle.currentActorId,
+    dialogueActive,
+    inputLocked,
+    isBusy
+  ])
+
+  useBattleAutoTick({
+    enabled: !battle.winner,
+    paused:
+      dialogueActive ||
+      inputLocked ||
+      isBusy ||
+      !!battle.winner ||
+      !!battle.currentActorId,
+    intervalMs: BATTLE_TICK_MS,
+    onTick: tick
+  })
 
   const battleEnded =
     useRef(false)
@@ -232,8 +346,18 @@ export default function BattleView({
     hasReviveAbility ||
     (selectedAbility?.effects.some(
       effect =>
-        effect.type === "heal"
+        effect.type === "heal" ||
+        effect.type === "applyStatus" ||
+        effect.type === "removeStatus"
     ) ?? false)
+
+  const targetMode =
+    selectedAbility?.target ??
+    (hasReviveAbility
+      ? "ally"
+      : isSupportSelected
+        ? "ally"
+        : "enemy")
 
   const itemTargetIds =
     currentActor && selectedItemId
@@ -257,6 +381,14 @@ export default function BattleView({
         : selectedAbility
           ? battle.units
               .filter(unit => {
+                if (targetMode === "self") {
+                  return (
+                    unit.id ===
+                    currentActor.id &&
+                    unit.hp > 0
+                  )
+                }
+
                 if (hasReviveAbility) {
                   return (
                     unit.team ===
@@ -265,13 +397,11 @@ export default function BattleView({
                   )
                 }
 
-                if (
-                  unit.hp <= 0
-                ) {
+                if (unit.hp <= 0) {
                   return false
                 }
 
-                return isSupportSelected
+                return targetMode === "ally"
                   ? unit.team ===
                       currentActor.team
                   : unit.team !==
@@ -364,21 +494,6 @@ export default function BattleView({
     ]
   )
 
-  function handleTick() {
-    if (
-      commandsLocked ||
-      isBusy ||
-      battle.winner
-    ) {
-      return
-    }
-
-    setSelectedAbilityId(null)
-    setSelectedItemId(null)
-    setInventoryOpen(false)
-    tick()
-  }
-
   const background =
     getBattleBackground(backgroundId)
 
@@ -412,18 +527,6 @@ export default function BattleView({
               ? `${currentActor.name}'s turn`
               : "Awaiting initiative"}
           </span>
-
-          <button
-            className="ba-button"
-            onClick={handleTick}
-            disabled={
-              commandsLocked ||
-              isBusy ||
-              !!battle.winner
-            }
-          >
-            Next Tick
-          </button>
         </div>
       </header>
 
@@ -450,6 +553,7 @@ export default function BattleView({
         units={battle.units}
         background={background}
         presentation={presentation}
+        activeUnitId={battle.currentActorId}
         targetIds={targetIds}
         onTarget={handleTarget}
       />
@@ -563,7 +667,27 @@ export default function BattleView({
           </h2>
 
           <div className="ba-details-grid">
-            {battle.units.map(unit => (
+            {battle.units.map(unit => {
+              const timelineValue = Math.max(
+                0,
+                Math.min(
+                  100,
+                  !battle.winner &&
+                    !dialogueActive &&
+                    !inputLocked &&
+                    !isBusy &&
+                    !battle.currentActorId
+                    ? displayedTimelines[
+                        unit.id
+                      ] ?? unit.timeline
+                    : unit.timeline
+                )
+              )
+              const isReady =
+                unit.hp > 0 &&
+                timelineValue >= 100
+
+              return (
               <div
                 key={unit.id}
                 className={`ba-detail ba-detail--${unit.team}`}
@@ -583,18 +707,65 @@ export default function BattleView({
                   </span>
 
                   <span>
+                    AP {unit.ap}/
+                    {unit.maxAp}
+                  </span>
+
+                  <span>
                     Lv {unit.level}
                   </span>
                 </div>
 
+                {unit.team === "player" && (
+                  <div className="ba-time-gauge">
+                    <div className="ba-time-gauge__label">
+                      <span>TIME</span>
+                      <span
+                        className={
+                          isReady
+                            ? "ba-time-gauge__ready"
+                            : undefined
+                        }
+                      >
+                        {isReady
+                          ? "READY"
+                          : `${Math.round(
+                              timelineValue
+                            )}%`}
+                      </span>
+                    </div>
+                    <div
+                      className={[
+                        "ba-time-gauge__track",
+                        isReady
+                          ? "is-ready"
+                          : "",
+                        unit.hp <= 0
+                          ? "is-defeated"
+                          : ""
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                      aria-label={`${unit.name} time gauge`}
+                    >
+                      <div
+                        className="ba-time-gauge__fill"
+                        style={{
+                          width: `${timelineValue}%`
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div className="ba-detail__stats">
-                  ATK {unit.attack} · DEF{" "}
-                  {unit.defense} · SPD{" "}
-                  {unit.speed} · CRIT{" "}
+                  ATK {Math.max(0, Math.floor(unit.attack * (1 + (unit.statuses ?? []).reduce((s,st)=>s+(st.modifiers?.attackPercent??0),0))))} · DEF{" "}
+                  {Math.max(0, Math.floor(unit.defense * (1 + (unit.statuses ?? []).reduce((s,st)=>s+(st.modifiers?.defensePercent??0),0))))} · SPD{" "}
+                  {Math.max(0, Math.floor(unit.speed * (1 + (unit.statuses ?? []).reduce((s,st)=>s+(st.modifiers?.speedPercent??0),0))))} · CRIT{" "}
                   {Math.round(
                     unit.critChance * 100
                   )}
-                  % · TL {unit.timeline}
+                  % · TL {Math.round(timelineValue)} · AP {unit.ap}/{unit.maxAp}
                 </div>
 
                 {unit.statuses.length >
@@ -604,7 +775,7 @@ export default function BattleView({
                     {unit.statuses
                       .map(
                         status =>
-                          status.name
+                          `${status.name} (${status.duration})`
                       )
                       .join(", ")}
                   </div>
@@ -634,8 +805,14 @@ export default function BattleView({
                     {expandedHeroId ===
                       unit.id && (
                       <div className="ba-detail__skills">
-                        {unit.skillTree.map(
-                          node => (
+                        {unit.skillTree
+                          .filter(
+                            node =>
+                              node.implementationStatus !==
+                                "placeholder" ||
+                              node.rank > 0
+                          )
+                          .map(node => (
                             <button
                               key={node.id}
                               className="ba-button ba-button--small"
@@ -663,14 +840,14 @@ export default function BattleView({
                               {node.rank}/
                               {node.maxRank})
                             </button>
-                          )
-                        )}
+                          ))}
                       </div>
                     )}
                   </>
                 )}
               </div>
-            ))}
+              )
+            })}
           </div>
         </section>
 

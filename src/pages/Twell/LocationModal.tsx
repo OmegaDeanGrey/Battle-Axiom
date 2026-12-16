@@ -137,6 +137,7 @@ const selectedRelicData = selectedRelic
   gold,
   inventory,
   purchase,
+  purchaseRelic,
   storyFlags,
   completedScriptedEncounters,
   deliveredDialogueIds,
@@ -204,18 +205,17 @@ function buySelectedRelic() {
   setPendingPurchase(selectedRelic)
   setPurchaseMessage("")
 
-  const outcome = purchase(
-    selectedRelic,
-    selectedRelicData.price,
-    { unique: true }
-  )
+  const outcome = purchaseRelic(selectedRelic)
+
+  setPendingPurchase(null)
 
   if (!outcome.ok) {
-    setPendingPurchase(null)
     setPurchaseMessage(
       outcome.reason === "gold"
         ? "Not enough gold."
-        : "Already owned."
+        : outcome.reason === "owned"
+          ? "Already owned."
+          : "This purchase is not available."
     )
     return
   }
@@ -357,14 +357,15 @@ function buySelectedRelic() {
               X
             </button>
 
-            <button
+ 
+             <button
               id="cleo-marker"
-              className="npc-marker"
+              className="speaktoitemclerk"
               onClick={onCleoClick}
-              aria-label="Speak to Cleo"
+               aria-label="Speak to Cleo"
               title="Speak to Cleo"
             >
-              ▼
+              Cleo
             </button>
             {weaponShopMenuOpen && (
   <>
@@ -823,14 +824,22 @@ function buySelectedRelic() {
             X
           </button>
 
-          <button
+          {/* <button
             id="mayor-marker"
             className="npc-marker"
             onClick={onMayorClick}
             aria-label="Speak to Mayor"
           >
             ▼
-          </button>
+          </button> */}
+           <button
+           id="mayor-marker"
+              className="speaktoitemclerk"
+              onClick={onMayorClick}
+              aria-label="Speak to Mayor"
+            >
+              Mayor Fredric
+            </button>
         </div>
       )}
       </div>

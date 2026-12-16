@@ -4,7 +4,11 @@ import { useGame } from "../../game/context/GameContext"
 
 import { gateGuardDialogue } from "../../game/dialogue/twell/gateGuard"
 import { GATE_GUARD_DIALOGUES } from "../../game/dialogue/twell/gateGuardConditional"
-import { innDialogue, innMorningGreeting } from "../../game/dialogue/twell/innKeeper"
+import {
+  innDialogue,
+  innMorningGreetingRepeat,
+  selectInnMorningGreeting
+} from "../../game/dialogue/twell/innKeeper"
 import { INNKEEPER_DIALOGUES } from "../../game/dialogue/twell/innKeeperConditional"
 import { innPatron1Dialogue } from "../../game/dialogue/twell/innPatron1"
 import { innPatron2Dialogue } from "../../game/dialogue/twell/innPatron2"
@@ -61,6 +65,8 @@ export default function TwellTown() {
     setWindmillRowUnlocked,
     setTownOutskirtsUnlocked,
     storyFlags,
+    getStoryFlag,
+    setStoryFlag,
     deliveredDialogueIds,
     completedScriptedEncounters,
     examinedObjects,
@@ -70,6 +76,8 @@ export default function TwellTown() {
   const { audioRef, playing, toggleAudio, fadeOutMusic, fadeInMusic } = useTwellAudio()
   const [activeLocation, setActiveLocation] = useState<Location>(null)
   const [innMorningDialogueIndex, setInnMorningDialogueIndex] = useState(-1)
+  const [innMorningLines, setInnMorningLines] =
+    useState(innMorningGreetingRepeat)
 
   const {
     gateDialogueIndex,
@@ -105,14 +113,32 @@ setShopMenuOpen,
     setTavernGuardDialogueIndex,
     tavernTravelerDialogueIndex,
     setTavernTravelerDialogueIndex,
-  } = useTwellDialogue(party, () => {
-    setMayorUnlocked(true)
-    setItemShopUnlocked(true)
-    
-    setActiveLocation("inn")
-    fadeInMusic()
-    setInnMorningDialogueIndex(0)
-    healParty()
+  } = useTwellDialogue(party, {
+    onWakeUp: (isFirstOvernightStay) => {
+      setMayorUnlocked(true)
+      setItemShopUnlocked(true)
+
+      setActiveLocation("inn")
+      fadeInMusic()
+      setInnMorningLines(
+        selectInnMorningGreeting({
+          firstOvernightStay:
+            isFirstOvernightStay,
+          hasSpokenWithMayor:
+            getStoryFlag("mayorRewardClaimed")
+        })
+      )
+      setInnMorningDialogueIndex(0)
+      healParty()
+    },
+    firstNightDialogueSeen: getStoryFlag(
+      "firstNightCompanionDialogueSeen"
+    ),
+    onFirstNightDialogueComplete: () =>
+      setStoryFlag(
+        "firstNightCompanionDialogueSeen",
+        true
+      )
   })
 
   const [mayorDialogueIndex, setMayorDialogueIndex] = useState(-1)
@@ -295,7 +321,7 @@ setShopMenuOpen,
         }}
         innMorning={{
           index: innMorningDialogueIndex,
-          lines: innMorningGreeting,
+          lines: innMorningLines,
           onContinue: () => setInnMorningDialogueIndex(-1),
         }}
         villager={{

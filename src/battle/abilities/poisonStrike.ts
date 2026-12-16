@@ -4,6 +4,7 @@ import { Poison } from "../status/poison"
 export const PoisonStrike: Ability = {
   id: "poison_strike",
   name: "Poison Strike",
+  apCost: 6,
   effects: [
     {
       type: "damage",

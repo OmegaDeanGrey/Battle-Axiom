@@ -9,9 +9,16 @@ import {
 import { applySynergyBonuses } from "../synergy/applySynergyBonuses"
 import { clampUnitHp } from "../models/hp"
 import {
+  applyEquippedRelicBonuses
+} from "../../game/equipment/relicEquipment"
+import {
   recordCombatEvent,
   type CombatEvent
 } from "../events/combatEvents"
+import { normalizeAp } from "../models/ap"
+import { getEffectiveStats } from "../status/effectiveStats"
+
+export const BATTLE_TICK_MS = 500
 
 export type BattleState = {
   id: string
@@ -106,7 +113,18 @@ export function createBattle(
   )
 
   for (const unit of units) {
+    if (unit.team === "player") {
+      applyEquippedRelicBonuses(unit)
+    }
+
     clampUnitHp(unit)
+
+    const normalizedAp = normalizeAp(
+      unit.ap ?? unit.maxAp ?? 0,
+      unit.maxAp ?? 0
+    )
+    unit.ap = normalizedAp.ap
+    unit.maxAp = normalizedAp.maxAp
   }
 
   return state
@@ -134,9 +152,90 @@ function sortByInitiative(
   return [...units].sort(
     (a, b) =>
       b.timeline - a.timeline ||
-      b.speed - a.speed ||
+      getEffectiveStats(b).speed - getEffectiveStats(a).speed ||
       (order.get(a.id) ?? 0) -
         (order.get(b.id) ?? 0)
+  )
+}
+
+function pickReadyActor(
+  state: BattleState,
+  eligible: Unit[]
+): Unit | undefined {
+  const readyUnits = sortByInitiative(
+    state,
+    eligible.filter(
+      unit => unit.timeline >= 100
+    )
+  )
+
+  if (readyUnits.length === 0) {
+    return undefined
+  }
+
+  const unactedReady = readyUnits.filter(
+    unit =>
+      !state.actedThisCycleIds.includes(
+        unit.id
+      )
+  )
+
+  const cycleComplete =
+    eligible.length > 0 &&
+    eligible.every(unit =>
+      state.actedThisCycleIds.includes(
+        unit.id
+      )
+    )
+
+  if (
+    unactedReady.length === 0 &&
+    !cycleComplete
+  ) {
+    return undefined
+  }
+
+  if (cycleComplete) {
+    state.actedThisCycleIds = []
+  }
+
+  return (
+    unactedReady[0] ??
+    sortByInitiative(state, readyUnits)[0]
+  )
+}
+
+export function hasReadyActor(
+  state: BattleState
+): boolean {
+  if (state.winner) return false
+  if (
+    state.currentActorId &&
+    !state.turnResolved
+  ) {
+    return false
+  }
+
+  const eligible = eligibleUnits(state)
+  const acted = state.actedThisCycleIds.filter(
+    id => eligible.some(unit => unit.id === id)
+  )
+  const readyUnits = sortByInitiative(
+    state,
+    eligible.filter(unit => unit.timeline >= 100)
+  )
+  if (readyUnits.length === 0) return false
+
+  const unactedReady = readyUnits.filter(
+    unit => !acted.includes(unit.id)
+  )
+  const cycleComplete =
+    eligible.length > 0 &&
+    eligible.every(unit => acted.includes(unit.id))
+
+  return (
+    unactedReady.length > 0 ||
+    cycleComplete
   )
 }
 
@@ -164,50 +263,19 @@ export function tickBattle(
         )
     )
 
-  for (const unit of eligible) {
-    unit.timeline += unit.speed
+  let actor = pickReadyActor(state, eligible)
+
+  if (!actor) {
+    for (const unit of eligible) {
+      unit.timeline += getEffectiveStats(unit).speed
+    }
+
+    actor = pickReadyActor(state, eligible)
   }
 
-  const readyUnits = sortByInitiative(
-    state,
-    eligible.filter(
-      unit => unit.timeline >= 100
-    )
-  )
-
-  if (readyUnits.length === 0) {
+  if (!actor) {
     return state
   }
-
-  const unactedReady =
-    readyUnits.filter(
-      unit =>
-        !state.actedThisCycleIds.includes(
-          unit.id
-        )
-    )
-
-  const cycleComplete =
-    eligible.every(unit =>
-      state.actedThisCycleIds.includes(
-        unit.id
-      )
-    )
-
-  if (
-    unactedReady.length === 0 &&
-    !cycleComplete
-  ) {
-    return state
-  }
-
-  if (cycleComplete) {
-    state.actedThisCycleIds = []
-  }
-
-  const actor =
-    unactedReady[0] ??
-    sortByInitiative(state, readyUnits)[0]
 
   state.currentActorId = actor.id
 

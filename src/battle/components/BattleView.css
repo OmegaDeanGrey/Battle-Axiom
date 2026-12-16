@@ -301,7 +301,7 @@
   transition: filter 140ms ease;
 }
 
-.ba-char__art.is-facing-left {
+.ba-char__art.is-mirrored {
   transform: scaleX(-1);
 }
 
@@ -645,6 +645,67 @@
 .ba-detail__stats {
   margin-top: 4px;
   color: #cbbfa8;
+}
+
+.ba-time-gauge {
+  margin-top: 6px;
+}
+
+.ba-time-gauge__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 3px;
+  color: #d8c287;
+  font-size: 10px;
+  letter-spacing: 1px;
+  line-height: 1.2;
+}
+
+.ba-time-gauge__ready {
+  color: #ffe7a1;
+  text-shadow: 0 0 8px rgba(255, 210, 90, 0.55);
+}
+
+.ba-time-gauge__track {
+  height: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(201, 162, 39, 0.45);
+  border-radius: 999px;
+  background: rgba(45, 35, 18, 0.9);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+
+.ba-time-gauge__fill {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    #014915,
+    #21e237 55%,
+    #a5f1ae
+  );
+  box-shadow: 0 0 8px rgba(13, 178, 54, 0.35);
+  transition: width 120ms linear;
+}
+
+.ba-time-gauge__track.is-ready .ba-time-gauge__fill {
+  box-shadow: 0 0 10px rgba(99, 158, 110, 0.7);
+}
+
+.ba-time-gauge__track.is-defeated {
+  opacity: 0.45;
+  border-color: rgba(140, 120, 100, 0.35);
+}
+
+.ba-time-gauge__track.is-defeated .ba-time-gauge__fill {
+  background: linear-gradient(
+    90deg,
+    #6a6258,
+    #9a9082
+  );
+  box-shadow: none;
 }
 
 .ba-detail__skills {

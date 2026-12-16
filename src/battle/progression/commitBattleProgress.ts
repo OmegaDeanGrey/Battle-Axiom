@@ -1,15 +1,18 @@
 import type { Unit, UnitStatKey } from "../models/unit"
 import { applyHeroLevelGrowth } from "./heroGrowth"
+import { clearTemporaryBattleStatuses } from "../status/clearTemporaryStatuses"
 
 export function commitBattleProgress(
   party: Unit[],
   battleUnits: Unit[]
 ): Unit[] {
 
+  const clearedBattleUnits = clearTemporaryBattleStatuses(battleUnits)
+
   return party.map(hero => {
 
     const result =
-      battleUnits.find(
+      clearedBattleUnits.find(
         unit => unit.id === hero.id
       )
 
@@ -72,6 +75,33 @@ export function commitBattleProgress(
         maxHp
       )
 
+    const maxAp =
+      Math.max(
+        0,
+        (grownHero.maxAp ?? 0) +
+          (gains.maxAp || 0)
+      )
+
+    const battleAp =
+      result.ap ?? hero.ap ?? (hero.maxAp ?? 0)
+    const levelApDelta = Math.max(
+      0,
+      (grownHero.maxAp ?? 0) - (hero.maxAp ?? 0)
+    )
+    const statApDelta = Math.max(
+      0,
+      (gains.maxAp || 0)
+    )
+
+    const ap =
+      Math.min(
+        maxAp,
+        Math.max(
+          0,
+          battleAp + levelApDelta + statApDelta
+        )
+      )
+
     return {
       ...grownHero,
 
@@ -85,6 +115,12 @@ export function commitBattleProgress(
           effect: { ...node.effect },
           requires: node.requires
             ? [...node.requires]
+            : undefined,
+          position: node.position
+            ? { ...node.position }
+            : undefined,
+          evolution: node.evolution
+            ? { ...node.evolution }
             : undefined
         })
       ),
@@ -93,8 +129,15 @@ export function commitBattleProgress(
         ability => ({ ...ability })
       ),
 
+      statuses: (result.statuses ?? []).filter(
+        status => !["strengthened_shield","raised_attack","celerity","cursed","blindness"].includes(status.id)
+      ),
+
       maxHp,
       hp,
+
+      maxAp,
+      ap,
 
       attack:
         grownHero.attack + (gains.attack || 0),

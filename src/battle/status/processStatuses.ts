@@ -8,7 +8,7 @@ export function processTurnStartStatuses(
   unit: Unit
 ) {
 
-  for (const status of unit.statuses) {
+  for (const status of [...unit.statuses]) {
 
     if (status.onTurnStart) {
 
@@ -45,8 +45,22 @@ export function processTurnStartStatuses(
       }
     }
 
-    // reduce duration
+    if (status.skipNextTurnDecrement) {
+      status.skipNextTurnDecrement = false
+      continue
+    }
+
     status.duration -= 1
+  }
+
+  const expired = unit.statuses.filter(
+    s => s.duration <= 0
+  )
+
+  for (const status of expired) {
+    state.log.push(
+      `${unit.name}'s ${status.name} wears off`
+    )
   }
 
   // remove expired statuses

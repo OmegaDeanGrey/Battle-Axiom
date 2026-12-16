@@ -662,6 +662,8 @@ export default function PartyScreenModal({
       {selectedHero && (
         <SkillTreeScreen
           hero={selectedHero}
+          heroes={party}
+          onSelectHero={setSelectedHeroId}
           onClose={() =>
             setSelectedHeroId(null)
           }

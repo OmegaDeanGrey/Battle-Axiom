@@ -74,6 +74,8 @@ export type CombatEvent =
       type: "miss"
       actorId: string
       targetId: string
+      abilityId?: string
+      abilityName?: string
     }
 
   | {

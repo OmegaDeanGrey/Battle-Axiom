@@ -5,6 +5,7 @@ import {
   getNextAbilityId,
   getSkillValue
 } from "../skills/skillTreeHelpers"
+import { isSkillNodeImplemented } from "../models/skillNode"
 
 export function unlockSkill(
   unit: Unit,
@@ -16,6 +17,8 @@ export function unlockSkill(
   )
 
   if (!node) return false
+
+  if (!isSkillNodeImplemented(node)) return false
 
   const { available } =
     getSkillAvailability(unit, node)

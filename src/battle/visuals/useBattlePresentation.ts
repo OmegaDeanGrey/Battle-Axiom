@@ -215,7 +215,7 @@ export function useBattlePresentation({
         case "turn-start": {
           actionKindRef.current = null
 
-          setActingUnitId(event.unitId)
+          setActingUnitId(null)
           setActionKind(null)
           setLungeTargetId(null)
           setImpact(null)

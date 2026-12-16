@@ -64,12 +64,23 @@ export const BATTLE_BACKGROUNDS: Record<string, string> = {
 
 ## How poses are selected
 
-- `idle` — default state, with a subtle breathing motion.
-- `attack` — physical attack (lunge toward target, impact, recoil, damage number).
-- `casting` — magic/support (cast ring at caster, spell/heal effect at target).
 - `damage` — recoil/shake when hit.
 - `defeated` — used when displayed HP reaches zero; stays on screen, desaturated and toppled.
 - `victory` — surviving heroes after a player win.
+
+The active-turn glow is driven by battle turn ownership (`currentActorId`) and is independent of pose. It is not shown for defeated or victory-state characters. `turn-start` presentation clears residual action-playback state so turn selection never reuses a prior attack/casting pose.
+
+## Time gauges
+
+- The bottom Combat Status panel shows a horizontal TIME gauge for each player hero beneath HP/class/level.
+- Gauges reuse `BattleView`'s existing visual-only `displayedTimelines` interpolation (rAF, `speed * delta / BATTLE_TICK_MS`) and are clamped to the 0–100 action threshold. No separate timer or combat-state accumulator exists.
+- While battle time is advancing, gauges fill smoothly. During wait-mode pauses (player ready/selection/targeting, action/presentation playback, dialogue, external input lock, or battle end) they display authoritative engine timeline values and do not advance.
+- At/above threshold a gauge shows full and a distinct READY state; if multiple units are ready simultaneously, each keeps its full gauge until that unit's turn is resolved/reset by the engine.
+- Resets follow authoritative engine timeline values (0 after acting). Defeated heroes show an inactive/dimmed gauge.
+
+## Facing and mirroring
+
+`CHARACTER_VISUALS` supports optional `nativeFacing` (default art direction) and `poseFacing` per pose. `getCharacterVisual` resolves the actual rendered asset (requested pose, then idle fallback, then placeholder) and uses that resolved pose's facing config to decide mirroring against battlefield facing (heroes face enemies/left by default, enemies face heroes/right by default). Per-pose native directions must be verified manually from artwork; code does not guess them.
 
 ## Data flow
 

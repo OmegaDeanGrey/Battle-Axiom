@@ -116,3 +116,13 @@ These values are provisional tuning values and are intentionally centralized so 
 `resolveHeroRewardProgress` produces the per-hero rows shown in `BattleResolutionModal`: XP gained, resulting level/XP, levels gained, skill points gained, and final HP. Defeated heroes receive no XP, but their HP remains 0. `commitBattleProgress` applies growth to the permanent party from the authoritative result, so growth cannot be applied twice by previewing and reopening the modal.
 
 HP writes are clamped through `src/battle/models/hp.ts`. Damage, healing, synergy max-HP changes, battle initialization, and progression commits keep `0 <= hp <= maxHp`. When max HP grows, current HP is preserved rather than fully restored; only explicit healing or sleeping at the inn restores HP.
+
+## 6. Time Gauge and Wait-Mode ATB
+
+- Battle time advances automatically (no manual tick button in normal play). `useBattleAutoTick` (`src/battle/hooks/useBattleAutoTick.ts`) schedules ticks at `BATTLE_TICK_MS` (default `250`, `src/battle/engine/battleEngine.ts`); adjust that constant to change pacing.
+- `tickBattle` is ready-first. If an eligible living unit is already at/above the 100-timeline action threshold, the next actor is selected immediately with no timeline gain. Only when no actor is ready does the engine apply one gauge step (`timeline += speed`) and then select a ready actor. Existing threshold, speed, initiative sort (timeline desc, speed desc, stable order), and acted-cycle/tie rules are preserved.
+- Wait mode pauses automatic progression while dialogue is active, external input is locked, battle presentation is playing, the battle has a winner, or any actor has an unresolved turn (`currentActorId`). This includes player ability/item/target selection and canceling target selection.
+- Player turns remain unresolved until an action is committed. Enemy turns resolve through the existing engine/AI path and their presentation plays before progression resumes.
+- When multiple units cross the threshold in the same tick, turns resolve consecutively in existing initiative order. After each action and its presentation complete, ready actors are checked before any further gauge accumulation, so there is no extra timeline gain, skipped turn, or overlapping action.
+- The battlefield shows smooth visual-only timeline interpolation between authoritative engine ticks; combat state and turn order remain authoritative in the engine. `tick()` remains available for tests/debug.
+- Timer safety: one interval per mounted battle, paused ticks do nothing, hidden-tab ticks are skipped to avoid catch-up bursts, and timers are cleaned up on unmount/end.

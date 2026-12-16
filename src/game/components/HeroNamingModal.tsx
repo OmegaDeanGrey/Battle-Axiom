@@ -1,3 +1,5 @@
+import "../components/PartySelection.css"
+
 type Props = {
   heroClass: string
 
@@ -52,9 +54,7 @@ export default function HeroNamingModal({
         />
 
         <div
-          style={{
-            marginTop: 15
-          }}
+          className="HNMButtonContainer"
         >
 
           <button
@@ -67,9 +67,6 @@ export default function HeroNamingModal({
           <button
            className="HNMButtons"
             onClick={onCancel}
-            style={{
-              marginLeft: 10
-            }}
           >
             Cancel
           </button>

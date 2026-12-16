@@ -22,6 +22,8 @@ export function createGoblin(): Unit {
     damageVariance: 0.10,
     speed: 20,
 
+    ap: 99,
+    maxAp: 99,
     timeline: 0,
 
     level: 1,

@@ -17,8 +17,9 @@ Current consumables:
 | Antidote | Removes Poison | Yes, if the hero has Poison |
 | Revive | Restores a fallen ally to 25% of max HP | Yes, defeated heroes only |
 
-Relics are tracked in the same inventory map but are never consumable. There
-is no weapon/armor equipment system; relic equipping is out of scope.
+Relics are tracked in the same inventory map but are never consumable. Relic
+equipping is handled by the dedicated relic equipment system in
+`Design/relic-equipment.md`; no conventional weapon/armor slots exist.
 
 ## Files
 

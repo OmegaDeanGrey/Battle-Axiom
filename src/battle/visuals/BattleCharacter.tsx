@@ -6,7 +6,8 @@ import type {
 import type { PresentationActionKind } from "./battleVisualAssets"
 
 import {
-  getCharacterVisual
+  getCharacterVisual,
+  resolveBattlePose
 } from "./battleVisualAssets"
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
   index: number
   count: number
   displayedHp: number
+  isActiveTurn: boolean
   isActing: boolean
   actionKind: PresentationActionKind | null
   isLunging: boolean
@@ -34,6 +36,7 @@ export default function BattleCharacter({
   index,
   count,
   displayedHp,
+  isActiveTurn,
   isActing,
   actionKind,
   isLunging,
@@ -46,18 +49,16 @@ export default function BattleCharacter({
   isTargetable,
   onTarget
 }: Props) {
-  const pose = isDefeated
-    ? "defeated"
-    : isVictorious
-      ? "victory"
-      : isReacting
-        ? "damage"
-        : isActing
-          ? actionKind === "support" ||
-            actionKind === "magic"
-              ? "casting"
-              : "attack"
-          : "idle"
+  const isActionPlayback =
+    isActing && actionKind !== null
+
+  const pose = resolveBattlePose({
+    isDefeated,
+    isVictorious,
+    isReacting,
+    isActing,
+    actionKind
+  })
 
   const visual = getCharacterVisual(
     unit,
@@ -105,10 +106,15 @@ export default function BattleCharacter({
             ? reactionKey % 2 === 0
               ? "is-reacting-a"
               : "is-reacting-b"
-            : isActing
+            : isActionPlayback
               ? "is-acting"
               : "is-idle"
   ].join(" ")
+
+  const showActiveGlow =
+    isActiveTurn &&
+    !isDefeated &&
+    !isVictorious
 
   const hpPercent =
     unit.maxHp > 0
@@ -162,28 +168,31 @@ export default function BattleCharacter({
       <div className="ba-char__shadow" />
 
       <div className={bodyClass}>
-        <div
-          className={[
-            "ba-char__glow",
-            side === "enemy"
-              ? "ba-char__glow--enemy"
-              : "ba-char__glow--player"
-          ].join(" ")}
-        />
+        {showActiveGlow && (
+          <div
+            className={[
+              "ba-char__glow",
+              side === "enemy"
+                ? "ba-char__glow--enemy"
+                : "ba-char__glow--player"
+            ].join(" ")}
+          />
+        )}
         <img
           className={[
             "ba-char__art",
-            visual.facing === "left"
-              ? "is-facing-left"
-              : "is-facing-right"
-          ].join(" ")}
+            visual.mirror
+              ? "is-mirrored"
+              : ""
+          ]
+            .filter(Boolean)
+            .join(" ")}
           src={visual.src}
           alt={unit.name}
           draggable={false}
         />
 
-        {isActing &&
-          actionKind !== null &&
+        {isActionPlayback &&
           actionKind !== "physical" && (
             <div className="ba-cast-ring" />
           )}

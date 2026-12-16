@@ -65,6 +65,8 @@ function createEnemyUnit(
     critMultiplier: config.critMultiplier,
     damageVariance: config.damageVariance,
     speed: config.speed,
+    ap: 99,
+    maxAp: 99,
     timeline: 0,
     level: 1,
     xp: 0,

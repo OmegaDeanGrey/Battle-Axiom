@@ -64,3 +64,27 @@ export const innMorningGreeting = [
     text: "Good morning...the Mayor sends word he wants to speak with ye",
   },
 ]
+
+export const innMorningGreetingRepeat = [
+  {
+    speaker: "InnKeeper",
+    portrait: "/TwellInnkeeper.png",
+    text: "Good morning to ye, friends. I hope ye slept well.",
+  },
+]
+
+export type InnMorningGreetingOptions = {
+  firstOvernightStay: boolean
+  hasSpokenWithMayor: boolean
+}
+
+export function selectInnMorningGreeting({
+  firstOvernightStay,
+  hasSpokenWithMayor,
+}: InnMorningGreetingOptions) {
+  if (firstOvernightStay && !hasSpokenWithMayor) {
+    return innMorningGreeting
+  }
+
+  return innMorningGreetingRepeat
+}

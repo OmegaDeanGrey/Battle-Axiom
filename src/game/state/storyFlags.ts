@@ -11,6 +11,7 @@ export type StoryFlag =
   | "outskirtsVisited"
   | "garrickRewardClaimed"
   | "goblinKingCrownClaimed"
+  | "firstNightCompanionDialogueSeen"
 
 export type StoryFlags =
   Readonly<Record<StoryFlag, boolean>>
@@ -27,7 +28,8 @@ const INITIAL_STORY_FLAGS: StoryFlags = {
   tavernUnlocked: false,
   outskirtsVisited: false,
   garrickRewardClaimed: false,
-  goblinKingCrownClaimed: false
+  goblinKingCrownClaimed: false,
+  firstNightCompanionDialogueSeen: false
 }
 
 export function createStoryFlags(
@@ -70,7 +72,11 @@ export function createStoryFlags(
       INITIAL_STORY_FLAGS.garrickRewardClaimed,
     goblinKingCrownClaimed:
       saved?.goblinKingCrownClaimed ??
-      INITIAL_STORY_FLAGS.goblinKingCrownClaimed
+      INITIAL_STORY_FLAGS.goblinKingCrownClaimed,
+    firstNightCompanionDialogueSeen:
+      saved?.firstNightCompanionDialogueSeen ??
+      INITIAL_STORY_FLAGS
+        .firstNightCompanionDialogueSeen
   }
 }
 

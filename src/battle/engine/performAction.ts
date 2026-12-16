@@ -18,9 +18,18 @@ export function performAction(
 
 if (actor) {
   processTurnStartStatuses(state, actor)
+  if (actor.hp <= 0) {
+    checkVictory(state)
+    endTurn(state)
+    return state
+  }
 }
   // 1. resolve action effects
-  resolveAction(state, actorId, action)
+  const applied = resolveAction(state, actorId, action)
+
+  if (!applied) {
+    return state
+  }
 
   checkVictory(state)
   // 2. end turn (RESET + CLEAR ACTOR)

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5a5348"/>
+      <stop offset="100%" stop-color="#2d2a26"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="28" fill="url(#g)"/>
+  <rect x="18" y="18" width="220" height="220" rx="20" fill="none" stroke="#c9b06a" stroke-width="4" opacity="0.7"/>
+  <circle cx="128" cy="108" r="34" fill="none" stroke="#d8c48a" stroke-width="6"/>
+  <path d="M128 74 L128 142 M94 108 L162 108" stroke="#d8c48a" stroke-width="6" stroke-linecap="round"/>
+  <text x="128" y="196" font-family="Georgia,serif" font-size="24" fill="#e8dcc0" text-anchor="middle">SKILL</text>
+</svg>

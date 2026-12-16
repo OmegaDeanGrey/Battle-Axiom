@@ -24,6 +24,7 @@ import {
 import {
   isBattleConsumable
 } from "../../game/data/ItemRegistry"
+import { canResolveAction } from "../engine/actionResolver"
 
 type InventoryMap = Readonly<
   Partial<Record<string, number>>
@@ -144,6 +145,16 @@ export function useBattle(
           }
         }
 
+        if (
+          !canResolveAction(
+            current,
+            actor.id,
+            action
+          )
+        ) {
+          return false
+        }
+
         const prepared =
           prepareBattleAction(
             current,
@@ -204,15 +215,30 @@ export function useBattle(
       return
     }
 
-    setBattle(prev => {
-      const next = structuredClone(
-        prev
-      )
+    const prev = battleRef.current
 
-      tickBattle(next)
+    if (
+      prev.winner ||
+      (prev.currentActorId &&
+        !prev.turnResolved)
+    ) {
+      return
+    }
 
-      return next
-    })
+    const next = structuredClone(prev)
+    const eventCount =
+      next.combatEvents.length
+
+    tickBattle(next)
+
+    if (
+      next.combatEvents.length > eventCount
+    ) {
+      presentationLocked.current = true
+    }
+
+    battleRef.current = next
+    setBattle(next)
   }, [inputLocked])
 
   useEffect(() => {

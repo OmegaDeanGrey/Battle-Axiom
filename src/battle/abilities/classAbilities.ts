@@ -1,6 +1,38 @@
 import type { Ability } from "../models/ability"
 import type { StatusEffect } from "../models/statusEffect"
 
+const PROVISIONAL_AP_COSTS: Record<string, number> = {
+  sword_strike: 5,
+  sword_strike_ii: 8,
+  sword_strike_iii: 12,
+  shield_bash: 6,
+  holy_light: 8,
+  holy_light_ii: 12,
+  smite: 7,
+  shadow_stab: 6,
+  shadow_stab_ii: 10,
+  backstab: 12,
+  dragon_breath: 8,
+  dragon_breath_ii: 12,
+  tail_sweep: 6,
+  mend: 6,
+  mend_ii: 10,
+  life_bloom: 5,
+  bullseye: 6,
+  feather_flight: 5,
+  falcon: 10,
+  fire_bolt: 8,
+  fire_bolt_ii: 12,
+  frost_bolt: 8,
+  lightning: 10,
+  hex: 8,
+  hex_ii: 12,
+  weaken: 6,
+  spirit_wolf: 8,
+  spirit_wolf_ii: 12,
+  ifrit: 16
+}
+
 function damage(
   id: string,
   name: string,
@@ -10,6 +42,7 @@ function damage(
   return {
     id,
     name,
+    apCost: PROVISIONAL_AP_COSTS[id] ?? 0,
     effects: [
       {
         type: "damage",
@@ -28,6 +61,7 @@ function heal(
   return {
     id,
     name,
+    apCost: PROVISIONAL_AP_COSTS[id] ?? 0,
     effects: [
       {
         type: "heal",
@@ -104,6 +138,7 @@ export const ClassAbilities = {
   hex: {
     id: "hex",
     name: "Hex",
+    apCost: 8,
     effects: [
       {
         type: "damage",
@@ -118,6 +153,7 @@ export const ClassAbilities = {
   hex_ii: {
     id: "hex_ii",
     name: "Hex II",
+    apCost: 12,
     effects: [
       {
         type: "damage",

@@ -32,6 +32,12 @@ export default function HeroInfoPanel({
   return (
 
     <div className="hero-info-panel">
+      <div
+        className="hero-info-panel-bg"
+        style={{ backgroundImage: `url(${hero.portrait})` }}
+        aria-hidden="true"
+      />
+      <div className="hero-info-panel-content">
 
       <h2>
         {hero.name}
@@ -53,22 +59,15 @@ export default function HeroInfoPanel({
   {hero.description}
 
     </div>
-     <div>
-        HP: {hero.hp}
-   </div>
-    <div>
-        Attack: {hero.attack}
+    <div className="hero-stats-grid">
+      <div className="hero-stat"><span className="hero-stat-label">HP</span><span>{hero.hp}/{hero.maxHp}</span></div>
+      <div className="hero-stat"><span className="hero-stat-label">AP</span><span>{hero.ap}/{hero.maxAp}</span></div>
+      <div className="hero-stat"><span className="hero-stat-label">Attack</span><span>{hero.attack}</span></div>
+      <div className="hero-stat"><span className="hero-stat-label">Defense</span><span>{hero.defense}</span></div>
+      <div className="hero-stat"><span className="hero-stat-label">Speed</span><span>{hero.speed}</span></div>
+      <div className="hero-stat"><span className="hero-stat-label">Tags</span><span>{hero.tags.join(", ")}</span></div>
     </div>
-     <div>
-        Defense: {hero.defense}
-    </div>
-     <div>
-        Speed: {hero.speed}
-    </div>
-        Tags:
-        {" "}
-        {hero.tags.join(", ")}
-      <h3>
+      <h3 className="hero-traits-heading">
   Traits
 </h3>
 
@@ -117,6 +116,7 @@ export default function HeroInfoPanel({
 
   )
 }
+      </div>
     </div>
 
   )

@@ -10,12 +10,39 @@ export type SleepSequence =
   | "fadingIn"
   | "morning"
 
-export function useTwellDialogue(party: Unit[], onWakeUp: () => void) {
-  const onWakeUpRef = useRef(onWakeUp)
+export type TwellDialogueOptions = {
+  onWakeUp: (isFirstOvernightStay: boolean) => void
+  firstNightDialogueSeen: boolean
+  onFirstNightDialogueComplete: () => void
+}
+
+export function useTwellDialogue(
+  party: Unit[],
+  options: TwellDialogueOptions
+) {
+  const onWakeUpRef = useRef(options.onWakeUp)
+  const firstNightDialogueSeenRef =
+    useRef(options.firstNightDialogueSeen)
+  const onFirstNightDialogueCompleteRef =
+    useRef(options.onFirstNightDialogueComplete)
+  const dialogueCompletionReportedRef =
+    useRef(false)
+  const firstOvernightStayRef =
+    useRef(!options.firstNightDialogueSeen)
 
   useEffect(() => {
-    onWakeUpRef.current = onWakeUp
-  }, [onWakeUp])
+    onWakeUpRef.current = options.onWakeUp
+  }, [options.onWakeUp])
+
+  useEffect(() => {
+    firstNightDialogueSeenRef.current =
+      options.firstNightDialogueSeen
+  }, [options.firstNightDialogueSeen])
+
+  useEffect(() => {
+    onFirstNightDialogueCompleteRef.current =
+      options.onFirstNightDialogueComplete
+  }, [options.onFirstNightDialogueComplete])
 
   const [gateDialogueIndex, setGateDialogueIndex] = useState(0)
   const [innPatron1DialogueIndex, setInnPatron1DialogueIndex] = useState(-1)
@@ -43,6 +70,14 @@ export function useTwellDialogue(party: Unit[], onWakeUp: () => void) {
     if (sleepSequence !== "dialogue") return
     if (storyDialogueIndex >= 0) return
 
+    if (
+      !firstNightDialogueSeenRef.current &&
+      !dialogueCompletionReportedRef.current
+    ) {
+      dialogueCompletionReportedRef.current = true
+      onFirstNightDialogueCompleteRef.current()
+    }
+
     const timer = setTimeout(
       () => setSleepSequence("sleeping"),
       0
@@ -62,12 +97,17 @@ export function useTwellDialogue(party: Unit[], onWakeUp: () => void) {
     const timer = setTimeout(() => {
       setFadingToBlack(false)
       setSleepSequence("morning")
-      onWakeUpRef.current()
+      onWakeUpRef.current(
+        firstOvernightStayRef.current
+      )
     }, 1500)
     return () => clearTimeout(timer)
   }, [sleepSequence])
 
   function startSleepSequence(fadeOutMusic: () => void) {
+    dialogueCompletionReportedRef.current = false
+    firstOvernightStayRef.current =
+      !firstNightDialogueSeenRef.current
     setSleepSequence("fadingOut")
     setFadingToBlack(true)
     fadeOutMusic()
@@ -75,6 +115,12 @@ export function useTwellDialogue(party: Unit[], onWakeUp: () => void) {
     setTimeout(() => {
       setStoryDialogue([])
       setStoryDialogueIndex(-1)
+
+      if (firstNightDialogueSeenRef.current) {
+        setSleepSequence("sleeping")
+        return
+      }
+
       setStoryDialogue(createSleepDialogue(party))
       setStoryDialogueIndex(0)
       setSleepSequence("dialogue")

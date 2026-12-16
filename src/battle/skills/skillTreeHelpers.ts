@@ -1,5 +1,9 @@
 import type { Unit } from "../models/unit"
-import type { SkillNode } from "../models/skillNode"
+import type { SkillNode, SkillNodeCategory } from "../models/skillNode"
+import { getSkillNodeCategory, isSkillNodeImplemented } from "../models/skillNode"
+import { AbilityRegistry } from "../abilities/abilityRegistry"
+
+export { getSkillNodeCategory, isSkillNodeImplemented }
 
 export function getSkillValue(
   node: SkillNode,
@@ -17,33 +21,40 @@ export function getSkillValue(
   )
 }
 
+export type SkillAvailability = {
+  available: boolean
+  reason: string
+  unmet: string[]
+  locked: boolean
+  learned: boolean
+  implemented: boolean
+  category: SkillNodeCategory
+}
+
 export function getSkillAvailability(
   unit: Unit,
   node: SkillNode
-): {
-  available: boolean
-  reason: string
-} {
+): SkillAvailability {
+
+  const category = getSkillNodeCategory(node)
+  const implemented = isSkillNodeImplemented(node)
+  const learned = node.rank > 0
+  const unmet: string[] = []
+
+  if (!implemented) {
+    unmet.push("Not implemented")
+  }
 
   if (node.rank >= node.maxRank) {
-    return {
-      available: false,
-      reason: "Max rank"
-    }
+    unmet.push("Max rank")
   }
 
   if (unit.level < node.minLevel) {
-    return {
-      available: false,
-      reason: `Requires level ${node.minLevel}`
-    }
+    unmet.push(`Requires level ${node.minLevel}`)
   }
 
   if (unit.skillPoints < node.cost) {
-    return {
-      available: false,
-      reason: "Not enough skill points"
-    }
+    unmet.push("Not enough skill points")
   }
 
   for (const requiredId of
@@ -56,16 +67,21 @@ export function getSkillAvailability(
     )
 
     if (!required) {
-      return {
-        available: false,
-        reason: "Prerequisite not learned"
-      }
+      unmet.push(`Requires ${requiredId}`)
     }
   }
 
+  const available = unmet.length === 0
+  const locked = !learned && !available
+
   return {
-    available: true,
-    reason: ""
+    available,
+    reason: unmet[0] ?? "",
+    unmet,
+    locked,
+    learned,
+    implemented,
+    category
   }
 }
 
@@ -86,4 +102,58 @@ export function getNextAbilityId(
   }
 
   return node.effect.abilityId
+}
+
+export function getNodeAbilityId(
+  node: SkillNode
+): string | undefined {
+  if (node.effect.type !== "ability") return undefined
+  return node.effect.abilityId
+}
+
+export function getNodeApCost(
+  node: SkillNode
+): number | undefined {
+  if (typeof node.apCost === "number") return node.apCost
+  const abilityId = getNodeAbilityId(node)
+  if (!abilityId) return undefined
+  const ability = AbilityRegistry[abilityId]
+  if (!ability || typeof ability.apCost !== "number") return undefined
+  return ability.apCost
+}
+
+export function getAbilityNameById(
+  abilityId: string
+): string {
+  return AbilityRegistry[abilityId]?.name ?? abilityId
+}
+
+export function describeSkillEffect(
+  node: SkillNode
+): string {
+  if (node.effectDescription) return node.effectDescription
+
+  if (node.effect.type === "stat") {
+    const perRank =
+      node.effect.perRank ?? 0
+
+    return (
+      `${node.effect.stat.toUpperCase()} +` +
+      `${getSkillValue(node, 1)}` +
+      (perRank > 0
+        ? `  (+${perRank} per rank)`
+        : "")
+    )
+  }
+
+  const abilityIds =
+    node.effect.rankedAbilityIds ||
+    [node.effect.abilityId]
+
+  return (
+    "Ability: " +
+    abilityIds
+      .map(id => getAbilityNameById(id))
+      .join(" → ")
+  )
 }

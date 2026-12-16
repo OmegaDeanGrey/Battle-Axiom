@@ -152,6 +152,40 @@
   margin-top: 2px;
 }
 
+.party-screen-hero-relics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.party-screen-hero-relics-label {
+  color: #ddd;
+}
+
+.party-screen-relic-chip {
+  background: rgba(255, 215, 0, 0.12);
+  border: 1px solid rgba(255, 215, 0, 0.4);
+  border-radius: 20px;
+  padding: 3px 9px;
+  color: #ffe9a3;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.party-screen-relic-chip:hover {
+  background: rgba(255, 215, 0, 0.24);
+  border-color: #ffd966;
+}
+
+.party-screen-relic-owner {
+  font-size: 12px;
+  color: #ffe9a3;
+  margin-top: 2px;
+}
+
 .party-screen-inventory-columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

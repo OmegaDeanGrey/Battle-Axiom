@@ -277,8 +277,9 @@ h1 {
 
 #mayor-marker {
   position: absolute;
+  width: 100px;
   top: 20%;
-  left: 57%;
+  left: 59%;
   transform: translate(-50%, -50%);
   z-index: 10;
   cursor: pointer;
@@ -599,8 +600,9 @@ h1 {
 
 #weapon-shop-modal #cleo-marker {
   position: absolute;
-  top: 30%;
-  left: 28%;
+  width: 90px;
+  top: 21%;
+  left: 22%;
   z-index: 15;
   cursor: pointer;
 }

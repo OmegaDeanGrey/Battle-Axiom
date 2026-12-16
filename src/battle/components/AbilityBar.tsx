@@ -1,4 +1,5 @@
 import type { Unit } from "../models/unit"
+import { getAbilityApCost } from "../abilities/abilityRegistry"
 
 
 type Props = {
@@ -34,7 +35,11 @@ export default function AbilityBar({
 
       {
         actor.abilities.map(
-          ability => (
+          ability => {
+            const apCost = getAbilityApCost(ability)
+            const insufficientAp = (actor.ap ?? 0) < apCost
+
+            return (
 
             <button
 
@@ -46,7 +51,7 @@ export default function AbilityBar({
                 )
               }
 
-              disabled={disabled}
+              disabled={disabled || insufficientAp}
 
               style={{
 
@@ -63,11 +68,12 @@ export default function AbilityBar({
 
             >
 
-              {ability.name}
+              {ability.name} ({apCost} AP)
 
             </button>
 
-          )
+            )
+          }
         )
 
       }

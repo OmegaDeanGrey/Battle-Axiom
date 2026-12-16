@@ -1,5 +1,6 @@
 import type { BattleState } from "../engine/battleEngine"
 import type { AbilityEffect } from "../models/ability"
+import type { StatusEffect } from "../models/statusEffect"
 import type { Unit } from "../models/unit"
 import {
   applyDamage,
@@ -7,6 +8,65 @@ import {
 } from "../models/hp"
 import { recordCombatEvent } from "../events/combatEvents"
 import { reviveUnit } from "./reviveUnit"
+import { getEffectiveStats } from "../status/effectiveStats"
+
+export function applyStatusToUnit(
+  state: BattleState,
+  source: Unit,
+  target: Unit,
+  status: StatusEffect
+): boolean {
+  // Duration is counted on affected-unit turn starts (processTurnStartStatuses).
+  // Applying during an action does not decrement immediately in this system.
+  const skipNextTurnDecrement =
+    status.skipNextTurnDecrement ?? false
+
+  const existing = target.statuses.find(
+    s => s.id === status.id
+  )
+
+  if (existing) {
+    existing.duration = status.duration
+    existing.name = status.name
+    existing.modifiers = status.modifiers
+      ? { ...status.modifiers }
+      : undefined
+    existing.onTurnStart = status.onTurnStart
+      ? { ...status.onTurnStart }
+      : undefined
+    existing.skipNextTurnDecrement =
+      skipNextTurnDecrement
+
+    state.log.push(
+      `${target.name}'s ${status.name} is refreshed`
+    )
+  } else {
+    target.statuses.push({
+      ...status,
+      modifiers: status.modifiers
+        ? { ...status.modifiers }
+        : undefined,
+      onTurnStart: status.onTurnStart
+        ? { ...status.onTurnStart }
+        : undefined,
+      skipNextTurnDecrement
+    })
+
+    state.log.push(
+      `${target.name} gains ${status.name}`
+    )
+  }
+
+  recordCombatEvent(state, {
+    type: "status-applied",
+    actorId: source.id,
+    targetId: target.id,
+    statusId: status.id,
+    statusName: status.name
+  })
+
+  return true
+}
 
 export function resolveEffect(
   state: BattleState,
@@ -18,34 +78,50 @@ export function resolveEffect(
   switch (effect.type) {
 
 case "damage": {
+  const sourceStats = getEffectiveStats(source)
+  const targetStats = getEffectiveStats(target)
 
-const attackBonus =
-  Math.floor(source.attack / 5)
+  const attackBonus =
+    Math.floor(sourceStats.attack / 5)
 
-const defenseReduction =
-  Math.floor(target.defense / 5)
+  let defense = targetStats.defense
 
-const multiplier =
-  effect.multiplier ?? 1
+  const pierceChance = effect.pierceChance ?? 0
+  const pierceDefPercent = effect.pierceDefPercent ?? 0
+  const pierced =
+    pierceChance > 0 &&
+    Math.random() < pierceChance
 
-const variance =
-  1 +
-  (
-    (Math.random() * 2 - 1)
+  if (pierced && pierceDefPercent > 0) {
+    defense = Math.floor(
+      defense * (1 - pierceDefPercent)
+    )
+  }
+
+  const defenseReduction =
+    Math.floor(defense / 5)
+
+  const multiplier =
+    effect.multiplier ?? 1
+
+  const variance =
+    1 +
+    (
+      (Math.random() * 2 - 1)
+      *
+      source.damageVariance
+    )
+
+  let damage =
+    (
+      effect.amount +
+      sourceStats.attack +
+      attackBonus
+    )
     *
-    source.damageVariance
-  )
-
-let damage =
-  (
-    effect.amount +
-    source.attack +
-    attackBonus
-  )
-  *
-  multiplier
-  *
-  variance
+    multiplier
+    *
+    variance
 
   const isCrit =
     Math.random()
@@ -71,6 +147,12 @@ let damage =
       : `${target.name} takes ${damage} damage`
   )
 
+  if (pierced) {
+    state.log.push(
+      `${source.name} pierces ${target.name}'s defense!`
+    )
+  }
+
   recordCombatEvent(state, {
     type: "damage",
     actorId: source.id,
@@ -78,6 +160,27 @@ let damage =
     amount: damage,
     critical: isCrit
   })
+
+  if (effect.onHitStatus) {
+    const chance = effect.onHitStatusChance ?? 1
+    if (Math.random() < chance) {
+      applyStatusToUnit(
+        state,
+        source,
+        target,
+        effect.onHitStatus
+      )
+    }
+  }
+
+  if (effect.onHitSelfStatus) {
+    applyStatusToUnit(
+      state,
+      source,
+      source,
+      effect.onHitSelfStatus
+    )
+  }
 
   if (target.hp <= 0) {
     recordCombatEvent(state, {
@@ -150,33 +253,9 @@ let damage =
     }
 
     case "applyStatus": {
-  const existing = target.statuses.find(
-    s => s.id === effect.status.id
-  )
-
-  if (existing) {
-    // refresh duration instead of stacking
-    existing.duration = effect.status.duration
-  } else {
-    target.statuses.push({
-      ...effect.status
-    })
-
-    state.log.push(
-      `${target.name} gains ${effect.status.name}`
-    )
-  }
-
-  recordCombatEvent(state, {
-    type: "status-applied",
-    actorId: source.id,
-    targetId: target.id,
-    statusId: effect.status.id,
-    statusName: effect.status.name
-  })
-
-  break
-}
+      applyStatusToUnit(state, source, target, effect.status)
+      break
+    }
 
     case "removeStatus": {
       const existing = target.statuses.find(

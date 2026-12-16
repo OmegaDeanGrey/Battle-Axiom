@@ -7,6 +7,8 @@ import type { HeroTag } from "../data/TagRegistry"
 export type UnitStatKey =
   | "hp"
   | "maxHp"
+  | "ap"
+  | "maxAp"
   | "speed"
   | "attack"
   | "defense"
@@ -32,11 +34,16 @@ export type Unit = {
   speed: number
   timeline: number
 
+  ap: number
+  maxAp: number
+
   level: number
   xp: number
   skillPoints: number
 
   skillTree: SkillNode[]
+
+  equippedRelics?: string[]
 
   abilities: Ability[]
   statuses: StatusEffect[]

@@ -101,13 +101,13 @@ export default function PartySelection() {
 
 
 
-      <h2>
+      <h2 className="available-heroes-heading">
         Available Heroes
       </h2>
 
 
 
-      <div>
+      <div className="available-heroes-row">
 
 
       {
@@ -210,216 +210,102 @@ export default function PartySelection() {
 
       </div>
 
+      <div className="party-selection-lower">
+        <div className="party-selection-info-slot">
+          {previewHero ? (
+            <HeroInfoPanel
+              hero={previewHero}
+              partyFull={selectedHeroes.length >= 3}
+              onAddToParty={() => {
+                if (!previewHero) {
+                  return
+                }
 
+                if (selectedHeroes.length >= 3) {
+                  return
+                }
 
+                setPendingHero(previewHero)
+                setHeroNameInput(previewHero.heroClass)
+                setShowNameModal(true)
+              }}
+            />
+          ) : (
+            <div className="hero-info-panel hero-info-panel--placeholder">
+              <div className="hero-info-panel-content">
+                <h2>Select a Hero</h2>
+                <p className="hero-description">
+                  Choose a hero card above to review their stats, traits, and class.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
 
+        <div className="party-selection-side">
+          <h2 className="selected-party-heading">Selected Party</h2>
 
-      <h2>
-        Selected Party
-      </h2>
+          <div id="selectedheroes">
+            {[0, 1, 2].map((slotIndex) => {
+              const hero = selectedHeroes[slotIndex]
 
-
-
-      <div id="selectedheroes">
-
-
-      {
-        selectedHeroes.map(
-
-          hero => (
-
-            <div
-
-
-              key={hero.id}
-
-
-              onClick={() =>
-                setHeroToRemove(hero)
+              if (!hero) {
+                return (
+                  <div
+                    key={`empty-slot-${slotIndex}`}
+                    className="party-slot-empty"
+                    aria-hidden="true"
+                  >
+                    <span>Empty Slot</span>
+                  </div>
+                )
               }
 
+              return (
+                <div
+                  key={hero.id}
+                  onClick={() => setHeroToRemove(hero)}
+                  className="partybuttons party-slot-card"
+                  style={{
+                    backgroundImage: `url(${hero.portrait})`,
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
+                    backgroundRepeat: "no-repeat",
+                    border: "2px solid darkblue",
+                    color: "white"
+                  }}
+                >
+                  <div className="hero-name">{hero.name}</div>
+                </div>
+              )
+            })}
+          </div>
 
-              className="partybuttons"
+          <PartySynergyPanel
+            party={selectedHeroes}
+          />
 
-
-              style={{
-
-
-                backgroundImage:
-                  `url(${hero.portrait})`,
-
-
-                backgroundSize:
-                  "cover",
-
-
-                backgroundPosition:
-                  "center",
-
-
-                backgroundRepeat:
-                  "no-repeat",
-
-
-                border:
-                  "2px solid darkblue",
-
-
-                color:
-                  "white"
-
-
+          <div className="party-selection-begin">
+            <button
+              disabled={selectedHeroes.length !== 3}
+              onClick={() => {
+                setParty(selectedHeroes)
+                registerHeroes(selectedHeroes)
+                navigate("/world")
               }}
-
-
+              className="buttons begin-button"
+              style={{
+                color:
+                  selectedHeroes.length === 3
+                    ? "yellow"
+                    : "white"
+              }}
             >
-
-              {hero.name}
-
-
-            </div>
-
-          )
-
-        )
-
-      }
-
-
+              Begin
+            </button>
+          </div>
+        </div>
       </div>
-
-
-
-
-
-      <button
-
-
-        disabled={
-          selectedHeroes.length !== 3
-        }
-
-
-        onClick={() => {
-
-
-          setParty(
-            selectedHeroes
-          )
-
-          registerHeroes(
-            selectedHeroes
-          )
-
-          navigate("/world")
-
-
-        }}
-
-
-        className="buttons"
-
-
-        style={{
-
-
-          fontSize:
-            "40px",
-
-
-          marginTop:
-            20,
-
-
-          padding:
-            22,
-
-
-          borderRadius:
-            20,
-
-
-          color:
-
-            selectedHeroes.length === 3
-
-              ? "yellow"
-
-              : "white"
-
-
-        }}
-
-
-      >
-
-        Begin
-
-
-      </button>
-
-
-
-
-
-      <HeroInfoPanel
-
-
-        hero={previewHero}
-
-
-        partyFull={
-          selectedHeroes.length >= 3
-        }
-
-
-        onAddToParty={() => {
-
-
-          if (!previewHero) {
-            return
-          }
-
-
-          if (
-            selectedHeroes.length >= 3
-          ) {
-
-            return
-
-          }
-
-
-
-          setPendingHero(
-            previewHero
-          )
-
-
-          setHeroNameInput(
-            previewHero.heroClass
-          )
-
-
-          setShowNameModal(true)
-
-
-        }}
-
-
-      />
-
-
-
-
-
-      <PartySynergyPanel
-
-        party={
-          selectedHeroes
-        }
-
-      />
 
 
 
@@ -552,7 +438,7 @@ export default function PartySelection() {
 
 
               <button
-
+                className="HNMButtons"
                 onClick={() => {
 
 
@@ -576,7 +462,7 @@ export default function PartySelection() {
 
 
               <button
-
+                className="HNMButtons"
                 onClick={() =>
                   setHeroToRemove(null)
                 }

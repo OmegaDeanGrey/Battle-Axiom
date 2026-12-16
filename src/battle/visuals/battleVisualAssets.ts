@@ -16,6 +16,8 @@ export type CharacterVisualConfig = {
   offsetX?: number
   offsetY?: number
   facing?: Facing
+  nativeFacing?: Facing
+  poseFacing?: Partial<Record<CharacterPose, Facing>>
   accent?: string
 }
 
@@ -25,6 +27,7 @@ export type ResolvedCharacterVisual = {
   offsetX: number
   offsetY: number
   facing: Facing
+  mirror: boolean
   accent: string
 }
 
@@ -34,13 +37,11 @@ export const PLACEHOLDER_CHARACTER =
 export const PLACEHOLDER_BACKGROUND =
   "/battle/backgrounds/TwellOutskirtsBattle.png"
 
-const DEFAULT_CHARACTER_VISUAL: Required<
-  Omit<CharacterVisualConfig, "poses">
-> = {
+const DEFAULT_CHARACTER_VISUAL = {
   scale: 1,
   offsetX: 0,
   offsetY: 0,
-  facing: "left",
+  facing: "left" as Facing,
   accent: "#d8c7a1"
 }
 
@@ -50,7 +51,8 @@ export const CHARACTER_VISUALS: Record<
 > = {
   knight: {
         poses: {
-      idle: "/battle/characters/KnightIdle.png"
+      idle: "/battle/characters/KnightIdle.png",
+      attack: "/battle/characters/KnightAttack.png"
     },
     scale: .62,
     offsetY: 2,
@@ -59,7 +61,8 @@ export const CHARACTER_VISUALS: Record<
   },
   rogue: {
         poses: {
-      idle: "/battle/characters/RogueIdle.png"
+      idle: "/battle/characters/RogueIdle.png",
+      attack: "/battle/characters/RogueAttack.png"
     },
     scale: 0.58,
     offsetY: 4,
@@ -68,7 +71,9 @@ export const CHARACTER_VISUALS: Record<
   },
   priest: {
         poses: {
-      idle: "/battle/characters/PriestIdle.png"
+      idle: "/battle/characters/PriestIdle.png",
+      attack: "/battle/characters/PriestAttack.png",
+      casting: "/battle/characters/KnightCasting.png"
     },
     scale: .60,
     offsetY: 3,
@@ -77,7 +82,9 @@ export const CHARACTER_VISUALS: Record<
   },
   mage: {
         poses: {
-      idle: "/battle/characters/MageIdle.png"
+      idle: "/battle/characters/MageIdle.png",
+      attack: "/battle/characters/MageAttack.png",
+      casting: "/battle/characters/MageCasting.png"
     },
     scale: .56,
     offsetY: 2,
@@ -86,7 +93,9 @@ export const CHARACTER_VISUALS: Record<
   },
   witch: {
         poses: {
-      idle: "/battle/characters/WitchIdle.png"
+      idle: "/battle/characters/WitchIdle.png",
+      attack: "/battle/characters/WitchAttack.png",
+      casting: "/battle/characters/WitchCasting.png"
     },
     scale: .59,
     offsetY: 2,
@@ -95,7 +104,9 @@ export const CHARACTER_VISUALS: Record<
   },
   fairy: {
         poses: {
-      idle: "/battle/characters/FairyIdle.png"
+      idle: "/battle/characters/FairyIdle.png",
+      attack: "/battle/characters/FairyAttack.png",
+      casting: "/battle/characters/FairyCasting.png"
     },
     scale: 0.56,
     offsetY: 5,
@@ -104,7 +115,9 @@ export const CHARACTER_VISUALS: Record<
   },
   baby_dragon: {
         poses: {
-      idle: "/battle/characters/BabyDragonIdle.png"
+      idle: "/battle/characters/BabyDragonIdle.png",
+      attack: "/battle/characters/BabyDragonAttack.png",
+      casting: "/battle/characters/BabyDragonCasting.png"
     },
     scale: .50,
     offsetY: 6,
@@ -113,7 +126,9 @@ export const CHARACTER_VISUALS: Record<
   },
   elven_ranger: {
         poses: {
-      idle: "/battle/characters/ElvenRangerIdle.png"
+      idle: "/battle/characters/ElvenRangerIdle.png",
+      attack: "/battle/characters/ElvenRangerAttack.png",
+      casting: "/battle/characters/ElvenRangerCasting.png"
     },
     scale: .64,
     offsetY: 3,
@@ -122,7 +137,9 @@ export const CHARACTER_VISUALS: Record<
   },
   summoner: {
         poses: {
-      idle: "/battle/characters/SummonerIdle.png"
+      idle: "/battle/characters/SummonerIdle.png",
+      attack: "/battle/characters/SummonerAttack.png",
+      casting: "/battle/characters/SummonerCasting.png"
     },
     scale: .64,
     offsetY: 2,
@@ -191,6 +208,26 @@ function visualKeys(unit: Unit): string[] {
   ]
 }
 
+function resolvePoseSource(
+  poseSources: Partial<Record<CharacterPose, string>>,
+  pose: CharacterPose
+): { src: string; resolvedPose: CharacterPose } {
+  const requested = poseSources[pose]
+  if (requested) {
+    return { src: requested, resolvedPose: pose }
+  }
+
+  const idle = poseSources.idle
+  if (idle) {
+    return { src: idle, resolvedPose: "idle" }
+  }
+
+  return {
+    src: PLACEHOLDER_CHARACTER,
+    resolvedPose: pose
+  }
+}
+
 export function getCharacterVisual(
   unit: Unit,
   pose: CharacterPose
@@ -207,15 +244,18 @@ export function getCharacterVisual(
     (unit.team === "enemy" ? "right" : "left")
 
   const poseSources = config.poses ?? {}
+  const { src, resolvedPose } =
+    resolvePoseSource(poseSources, pose)
 
-  const src =
-    poseSources[pose] ??
-    poseSources.idle ??
-    PLACEHOLDER_CHARACTER
+  const nativeFacing =
+    config.poseFacing?.[resolvedPose] ??
+    config.nativeFacing ??
+    "right"
 
   return {
     src,
     facing,
+    mirror: nativeFacing !== facing,
     scale: config.scale ?? DEFAULT_CHARACTER_VISUAL.scale,
     offsetX: config.offsetX ?? DEFAULT_CHARACTER_VISUAL.offsetX,
     offsetY: config.offsetY ?? DEFAULT_CHARACTER_VISUAL.offsetY,
@@ -258,6 +298,33 @@ export type PresentationActionKind =
   | "physical"
   | "magic"
   | "support"
+
+export function resolveBattlePose({
+  isDefeated,
+  isVictorious,
+  isReacting,
+  isActing,
+  actionKind
+}: {
+  isDefeated: boolean
+  isVictorious: boolean
+  isReacting: boolean
+  isActing: boolean
+  actionKind: PresentationActionKind | null
+}): CharacterPose {
+  if (isDefeated) return "defeated"
+  if (isVictorious) return "victory"
+  if (isReacting) return "damage"
+
+  if (isActing && actionKind !== null) {
+    return actionKind === "support" ||
+      actionKind === "magic"
+      ? "casting"
+      : "attack"
+  }
+
+  return "idle"
+}
 
 export function classifyAction(
   abilityId: string,

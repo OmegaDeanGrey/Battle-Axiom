@@ -10,6 +10,7 @@ from "react"
 
 import type { Unit }
 from "../../battle/models/unit"
+import { restPartyAtInn } from "../../battle/models/rest"
 
 import type {
   ItemId
@@ -17,7 +18,15 @@ import type {
 from "../data/ItemRegistry"
 
 import type { RelicId } from "../data/RelicRegistry"
+import { RelicRegistry, isRelicId } from "../data/RelicRegistry"
 import type { KeyItemId } from "../data/KeyItemRegistry"
+import {
+  evaluateRelicEquip,
+  equipRelicOnUnit,
+  getEquippedRelicIds,
+  unequipRelicFromUnit,
+  type RelicEquipReason
+} from "../equipment/relicEquipment"
 import {
   evaluatePurchase,
   type PurchaseReason
@@ -73,6 +82,18 @@ export type InventoryId = ItemId | RelicId | KeyItemId
 export type PurchaseOutcome =
   | { ok: true }
   | { ok: false; reason: PurchaseReason }
+
+export type RelicEquipOutcome =
+  | {
+      ok: true
+      heroId: string
+      relicId: RelicId
+    }
+  | {
+      ok: false
+      reason: RelicEquipReason
+      message: string
+    }
 
 type Inventory =
   Partial<Record<InventoryId, number>>
@@ -174,6 +195,20 @@ type GameContextType = {
     options?: { unique?: boolean }
   ) => PurchaseOutcome
 
+  purchaseRelic: (
+    relicId: RelicId
+  ) => PurchaseOutcome
+
+  equipRelic: (
+    heroId: string,
+    relicId: string
+  ) => RelicEquipOutcome
+
+  unequipRelic: (
+    heroId: string,
+    relicId: string
+  ) => RelicEquipOutcome
+
   examinedObjects: string[]
 
   examineObject: (objectId: string) => void
@@ -269,6 +304,17 @@ export function GameProvider({
     useState<Inventory>({})
 
   const inventoryRef = useRef(inventory)
+
+  const partyRef = useRef(party)
+
+  const recruitedHeroesRef =
+    useRef(recruitedHeroes)
+
+  useEffect(() => {
+    partyRef.current = party
+    recruitedHeroesRef.current =
+      recruitedHeroes
+  }, [party, recruitedHeroes])
 
   const fieldStateRef =
     useRef<FieldItemState>({
@@ -638,6 +684,165 @@ export function GameProvider({
     return { ok: true }
   }
 
+  function purchaseRelic(
+    relicId: RelicId
+  ): PurchaseOutcome {
+    return purchase(
+      relicId,
+      RelicRegistry[relicId].price,
+      { unique: true }
+    )
+  }
+
+  function collectEquipmentHeroes(): Unit[] {
+    const byId = new Map<string, Unit>()
+
+    for (
+      const hero of
+      recruitedHeroesRef.current
+    ) {
+      byId.set(hero.id, hero)
+    }
+
+    for (const hero of partyRef.current) {
+      byId.set(hero.id, hero)
+    }
+
+    return [...byId.values()]
+  }
+
+  function writeHeroEquipment(
+    updated: Unit
+  ) {
+    const replace = (list: Unit[]) =>
+      list.map(hero =>
+        hero.id === updated.id
+          ? structuredClone(updated)
+          : hero
+      )
+
+    partyRef.current = replace(
+      partyRef.current
+    )
+    recruitedHeroesRef.current =
+      replace(recruitedHeroesRef.current)
+
+    setParty(prev => replace(prev))
+    setRecruitedHeroes(prev =>
+      replace(prev)
+    )
+  }
+
+  function equipRelic(
+    heroId: string,
+    relicIdValue: string
+  ): RelicEquipOutcome {
+    const heroes =
+      collectEquipmentHeroes()
+
+    const hero = heroes.find(
+      candidate =>
+        candidate.id === heroId
+    )
+
+    if (!hero) {
+      return {
+        ok: false,
+        reason: "hero-missing",
+        message:
+          "That hero is not in your roster."
+      }
+    }
+
+    const evaluation =
+      evaluateRelicEquip({
+        unit: hero,
+        relicId: relicIdValue,
+        owned:
+          inventoryRef.current[
+            relicIdValue as InventoryId
+          ] ?? 0,
+        heroes
+      })
+
+    if (!evaluation.allowed) {
+      return {
+        ok: false,
+        reason: evaluation.reason,
+        message: evaluation.message
+      }
+    }
+
+    const relicId =
+      relicIdValue as RelicId
+
+    writeHeroEquipment(
+      equipRelicOnUnit(hero, relicId)
+    )
+
+    return {
+      ok: true,
+      heroId,
+      relicId
+    }
+  }
+
+  function unequipRelic(
+    heroId: string,
+    relicIdValue: string
+  ): RelicEquipOutcome {
+    const heroes =
+      collectEquipmentHeroes()
+
+    const hero = heroes.find(
+      candidate =>
+        candidate.id === heroId
+    )
+
+    if (!hero) {
+      return {
+        ok: false,
+        reason: "hero-missing",
+        message:
+          "That hero is not in your roster."
+      }
+    }
+
+    if (!isRelicId(relicIdValue)) {
+      return {
+        ok: false,
+        reason: "unknown-relic",
+        message:
+          "That relic does not exist."
+      }
+    }
+
+    if (
+      !getEquippedRelicIds(hero).includes(
+        relicIdValue
+      )
+    ) {
+      return {
+        ok: false,
+        reason: "not-equipped",
+        message: `${hero.name} does not have that relic equipped.`
+      }
+    }
+
+    writeHeroEquipment(
+      unequipRelicFromUnit(
+        hero,
+        relicIdValue
+      )
+    )
+
+    return {
+      ok: true,
+      heroId,
+      relicId: relicIdValue
+    }
+  }
+
   function useFieldItem(
     itemId: string,
     heroId: string
@@ -707,13 +912,8 @@ export function GameProvider({
 
   function healParty() {
 
-    setParty(prev =>
-      prev.map(unit => ({
-        ...unit,
-        hp: unit.maxHp,
-        statuses: [],
-      }))
-    )
+    setParty(prev => restPartyAtInn(prev))
+    setRecruitedHeroes(prev => restPartyAtInn(prev))
 
   }
 
@@ -747,6 +947,9 @@ export function GameProvider({
         removeItem,
         useFieldItem,
         purchase,
+        purchaseRelic,
+        equipRelic,
+        unequipRelic,
 
         examinedObjects,
         examineObject,

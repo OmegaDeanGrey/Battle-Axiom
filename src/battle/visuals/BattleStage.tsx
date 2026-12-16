@@ -11,6 +11,7 @@ type Props = {
   units: Unit[]
   background: string
   presentation: Presentation
+  activeUnitId?: string
   targetIds: string[]
   onTarget: (unitId: string) => void
 }
@@ -19,6 +20,7 @@ export default function BattleStage({
   units,
   background,
   presentation,
+  activeUnitId,
   targetIds,
   onTarget
 }: Props) {
@@ -62,6 +64,7 @@ export default function BattleStage({
           presentation.displayedHp[unit.id] ??
           unit.hp
         }
+        isActiveTurn={activeUnitId === unit.id}
         isActing={isActing}
         actionKind={presentation.actionKind}
         isLunging={

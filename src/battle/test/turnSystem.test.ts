@@ -30,6 +30,8 @@ function createTestUnit(
     critMultiplier: 1,
     damageVariance: 0,
     speed,
+    ap: 99,
+    maxAp: 99,
     timeline: 0,
     level: 1,
     xp: 0,
@@ -171,6 +173,29 @@ test("a very fast combatant cannot permanently starve a slow one", () => {
       fast.id
     ) > 0
   )
+})
+
+test("AP: insufficient AP rejects without consuming turn or gauge; success spends AP once", () => {
+  const hero = createTestUnit("hero", "Hero", "player", 20)
+  hero.ap = 0
+  hero.maxAp = 20
+  hero.abilities = [
+    { id: "expensive", name: "Expensive", apCost: 5, effects: [{ type: "damage", amount: 1, multiplier: 1 }] }
+  ]
+  const enemy = createTestUnit("enemy", "Enemy", "enemy", 10)
+  const battle = createBattle([hero, enemy])
+  hero.timeline = 100
+  tickBattle(battle)
+  assert.equal(battle.currentActorId, "hero")
+  performAction(battle, { type: "ability", abilityId: "expensive", targetId: "enemy" })
+  assert.equal(battle.currentActorId, "hero")
+  assert.equal(hero.ap, 0)
+  assert.equal(hero.timeline, 100)
+
+  hero.ap = 5
+  performAction(battle, { type: "ability", abilityId: "expensive", targetId: "enemy" })
+  assert.equal(hero.ap, 0)
+  assert.notEqual(battle.currentActorId, "hero")
 })
 
 test("initiative ties resolve by stable unit order", () => {

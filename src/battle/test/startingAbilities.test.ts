@@ -14,7 +14,6 @@ import { HeroRoster } from "../../game/roster/heroRoster"
 import { createBattle } from "../engine/battleEngine"
 import { performAction } from "../engine/performAction"
 import { getEffectiveStats } from "../status/effectiveStats"
-import { ItemRegistry } from "../../game/data/ItemRegistry"
 import { initializeStartingLoadout } from "../abilities/initializeStartingLoadout"
 import { unlockSkill } from "../progression/unlockSkill"
 import { createGoblin } from "../units/enemies/goblin"
@@ -100,17 +99,15 @@ test("Strengthen Shield: +30% DEF, 3 affected turns, refresh no stack, clears af
   assert.equal((committed[0].statuses ?? []).some((s)=>s.id==="strengthened_shield"), false)
 })
 
-test("Heal restores Hi-Potion amount, no overheal, no resurrect, no AP restore", () => {
+test("Heal restores its fixed amount, no overheal, no resurrect, no AP restore", () => {
   const priest = createPriest()
   const ally = createKnight(); ally.id = "ally"; ally.hp = 10; ally.maxHp = 200; ally.ap = 0; ally.maxAp = 20
   const battle = createBattle([priest, ally, createGoblin()])
   const p = battle.units.find(u=>u.id===priest.id)!
   const a = battle.units.find(u=>u.id===ally.id)!
   p.timeline = 100; battle.currentActorId = p.id; battle.turnPhase = "player"
-  const healEffect = ItemRegistry.hiPotion.combat!.effects[0]
-  const healAmount = healEffect.type === "heal" ? healEffect.amount : 0
   performAction(battle, { type: "ability", abilityId: "heal", targetId: a.id })
-  assert.equal(a.hp, 10 + healAmount)
+  assert.equal(a.hp, 160)
   assert.equal(a.ap, 0)
 
   // cannot overheal

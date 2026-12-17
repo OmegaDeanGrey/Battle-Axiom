@@ -3,7 +3,8 @@ import assert from "node:assert/strict"
 
 import type { Unit } from "../models/unit"
 import {
-  createFirstNightCompanionScene
+  createFirstNightCompanionScene,
+  type CompanionScene
 } from "../../game/dialogue/companion/companionDialogue"
 import {
   CLASS_LINES,
@@ -111,6 +112,122 @@ function createParty(
 
 function normalize(text: string): string {
   return text.trim().replace(/\s+/g, " ")
+}
+
+function findSceneLine(
+  scene: CompanionScene,
+  text: string
+) {
+  return scene.lines.find(
+    line =>
+      normalize(line.text) ===
+      normalize(text)
+  )
+}
+
+function assertHeroSays(
+  scene: CompanionScene,
+  hero: Unit,
+  text: string,
+  context: string
+) {
+  const matches = scene.lines.filter(
+    line =>
+      normalize(line.text) ===
+      normalize(text)
+  )
+
+  assert.equal(
+    matches.length,
+    1,
+    `${context}: unexpected repeat or missing dialogue: ${text}`
+  )
+
+  const line = matches[0]
+
+  assert.equal(
+    line.speaker,
+    hero.name,
+    `${context}: wrong speaker for ${text}`
+  )
+  assert.equal(
+    line.portrait,
+    hero.portrait,
+    `${context}: wrong portrait for ${text}`
+  )
+}
+
+function assertInterclassExchange(
+  scene: CompanionScene,
+  party: readonly Unit[],
+  firstClass: string,
+  secondClass: string
+) {
+  const exchange = getInterclassExchange(
+    firstClass,
+    secondClass
+  )
+  exchange.lines.forEach((line, index) => {
+    const context =
+      `interclass ${exchange.id} line ${index + 1}`
+    const hero = party.find(
+      candidate =>
+        candidate.heroClass ===
+        line.speakerClass
+    )
+
+    assert.ok(
+      hero,
+      `${context}: missing ${line.speakerClass} speaker`
+    )
+
+    assertHeroSays(
+      scene,
+      hero,
+      line.text,
+      context
+    )
+  })
+
+  return exchange
+}
+
+function findDuplicateClass(
+  composition: readonly string[]
+): string | undefined {
+  return composition.find(
+    (heroClass, index) =>
+      composition.findIndex(
+        candidate => candidate === heroClass
+      ) !== index
+  )
+}
+
+function pairExchangeId(
+  firstClass: string,
+  secondClass: string
+): string {
+  return `pair:${createInterclassKey(
+    firstClass,
+    secondClass
+  )}`
+}
+
+function permutations<T>(
+  values: readonly T[]
+): T[][] {
+  if (values.length <= 1) {
+    return [[...values]]
+  }
+
+  return values.flatMap((value, index) =>
+    permutations(
+      values.filter(
+        (_, candidateIndex) =>
+          candidateIndex !== index
+      )
+    ).map(rest => [value, ...rest])
+  )
 }
 
 test("content registries cover every class, phase, and class pairing", () => {
@@ -305,7 +422,11 @@ test("all 165 party compositions produce unique dialogue and meaningful particip
     const distinctClasses =
       new Set(composition).size
     const expectedLines =
-      distinctClasses === 3 ? 27 : 28
+      distinctClasses === 3
+        ? 31
+        : distinctClasses === 2
+          ? 30
+          : 28
 
     assert.equal(
       scene.lines.length,
@@ -379,7 +500,15 @@ test("all 165 party compositions produce unique dialogue and meaningful particip
       `repeated exchange in ${composition.join("|")}`
     )
 
-    assert.equal(scene.exchangeIds.length, 3)
+    assert.equal(
+      scene.exchangeIds.length,
+      distinctClasses === 3
+        ? 5
+        : distinctClasses === 2
+          ? 4
+          : 3,
+      `unexpected exchange count in ${composition.join("|")}`
+    )
 
     const observationId =
       scene.exchangeIds[0]
@@ -389,6 +518,43 @@ test("all 165 party compositions produce unique dialogue and meaningful particip
       assert.ok(
         observationId.startsWith("pair:")
       )
+
+      const classes = [
+        ...new Set(composition)
+      ]
+
+      for (
+        let first = 0;
+        first < classes.length;
+        first += 1
+      ) {
+        for (
+          let second = first + 1;
+          second < classes.length;
+          second += 1
+        ) {
+          const firstClass = classes[first]
+          const secondClass =
+            classes[second]
+
+          assertInterclassExchange(
+            scene,
+            party,
+            firstClass,
+            secondClass
+          )
+
+          assert.ok(
+            scene.exchangeIds.includes(
+              pairExchangeId(
+                firstClass,
+                secondClass
+              )
+            ),
+            `missing pair exchange id for ${firstClass}|${secondClass}`
+          )
+        }
+      }
     } else if (distinctClasses === 2) {
       sawDuplicate = true
       assert.ok(
@@ -406,17 +572,98 @@ test("all 165 party compositions produce unique dialogue and meaningful particip
                 candidate === heroClass
             ).length === 1
         )
+      const duplicateClass =
+        findDuplicateClass(composition)
 
       assert.ok(thirdClass)
+      assert.ok(duplicateClass)
+
+      const thirdHero = party.find(
+        hero => hero.heroClass === thirdClass
+      )
+      const duplicateHeroes = party.filter(
+        hero => hero.heroClass === duplicateClass
+      )
+      const sameExchange =
+        getSameClassExchange(duplicateClass)
+
+      assert.ok(thirdHero)
+      assert.equal(duplicateHeroes.length, 2)
+      assert.ok(sameExchange)
+
+      sameExchange.lines.forEach(
+        (line, index) =>
+          assertHeroSays(
+            scene,
+            duplicateHeroes[index],
+            line.text,
+            `same-class ${duplicateClass}`
+          )
+      )
 
       assert.ok(
         getInclusionLines(thirdClass).some(
-          text =>
-            scene.lines.some(
-              line => line.text === text
+          text => {
+            const line = findSceneLine(
+              scene,
+              text
             )
+
+            return (
+              line !== undefined &&
+              line.speaker === thirdHero.name &&
+              line.portrait ===
+                thirdHero.portrait
+            )
+          }
         ),
         `third hero was not included in ${composition.join("|")}`
+      )
+
+      const interclassExchange =
+        assertInterclassExchange(
+          scene,
+          party,
+          thirdClass,
+          duplicateClass
+        )
+
+      assert.ok(
+        scene.exchangeIds.includes(
+          pairExchangeId(
+            thirdClass,
+            duplicateClass
+          )
+        ),
+        `missing interclass exchange id in ${composition.join("|")}`
+      )
+
+      const interclassSpeakers =
+        interclassExchange.lines.map(
+          line => {
+            const spoken = findSceneLine(
+              scene,
+              line.text
+            )
+
+            assert.ok(spoken)
+            return spoken.speaker
+          }
+        )
+
+      assert.equal(
+        new Set(interclassSpeakers).size,
+        2
+      )
+      assert.equal(
+        interclassSpeakers.filter(
+          speaker =>
+            duplicateHeroes.some(
+              hero => hero.name === speaker
+            )
+        ).length,
+        1,
+        `interclass exchange was repeated for both matching heroes in ${composition.join("|")}`
       )
     } else {
       sawTriple = true
@@ -433,16 +680,33 @@ test("all 165 party compositions produce unique dialogue and meaningful particip
         )
 
       assert.ok(ensemble)
-      assert.ok(
-        ensemble.lines.every(
-          ensembleLine =>
-            scene.lines.some(
-              line =>
-                line.text ===
-                ensembleLine.text
+      ensemble.lines.forEach(
+        (line, index) =>
+          assertHeroSays(
+            scene,
+            party[index],
+            line.text,
+            `same-class ensemble ${composition[0]}`
+          )
+      )
+
+      const interclassTexts = new Set(
+        Object.values(INTERCLASS_EXCHANGES).flatMap(
+          exchange =>
+            exchange.lines.map(line =>
+              normalize(line.text)
             )
-        ),
-        `missing ensemble voice in ${composition.join("|")}`
+        )
+      )
+
+      assert.equal(
+        scene.lines.filter(line =>
+          interclassTexts.has(
+            normalize(line.text)
+          )
+        ).length,
+        0,
+        `unexpected interclass dialogue in ${composition.join("|")}`
       )
     }
 
@@ -493,7 +757,7 @@ test("one Knight and two Mages keeps both Mages distinct and includes the Knight
     line => line.speaker.startsWith("Mage")
   )
 
-  assert.equal(mageLines.length, 14)
+  assert.equal(mageLines.length, 15)
   assert.equal(
     new Set(
       mageLines.map(line => normalize(line.text))
@@ -514,6 +778,36 @@ test("one Knight and two Mages keeps both Mages distinct and includes the Knight
       `missing expected line: ${text}`
     )
   }
+
+  const interclassExchange =
+    assertInterclassExchange(
+      scene,
+      party,
+      "Mage",
+      "Knight"
+    )
+
+  assert.ok(
+    scene.exchangeIds.includes(
+      pairExchangeId("Mage", "Knight")
+    )
+  )
+  assert.equal(
+    interclassExchange.lines.filter(
+      line => {
+        const spoken = findSceneLine(
+          scene,
+          line.text
+        )
+
+        return (
+          spoken !== undefined &&
+          spoken.speaker.startsWith("Mage")
+        )
+      }
+    ).length,
+    1
+  )
 
   const inclusion =
     scene.lines.find(
@@ -695,6 +989,410 @@ test("interclass dialogue is selected with authored speaker order preserved", ()
     scene.exchangeIds[0],
     "pair:Knight|Priest"
   )
+})
+
+test("three different classes receive all three interclass exchanges with correct speakers", () => {
+  for (const composition of [
+    ["Knight", "Priest", "Mage"],
+    ["Rogue", "Witch", "Fairy"]
+  ] as const) {
+    const party = createParty(composition)
+    const scene =
+      createFirstNightCompanionScene(party)
+
+    const expectedPairIds = [
+      pairExchangeId(
+        party[0].heroClass,
+        party[1].heroClass
+      ),
+      pairExchangeId(
+        party[1].heroClass,
+        party[2].heroClass
+      ),
+      pairExchangeId(
+        party[0].heroClass,
+        party[2].heroClass
+      )
+    ]
+
+    assert.equal(scene.lines.length, 31)
+    assert.deepEqual(
+      scene.exchangeIds.filter(id =>
+        id.startsWith("pair:")
+      ),
+      expectedPairIds
+    )
+    assert.equal(
+      scene.exchangeIds.length,
+      new Set(scene.exchangeIds).size
+    )
+
+    for (
+      let first = 0;
+      first < party.length;
+      first += 1
+    ) {
+      for (
+        let second = first + 1;
+        second < party.length;
+        second += 1
+      ) {
+        assertInterclassExchange(
+          scene,
+          party,
+          party[first].heroClass,
+          party[second].heroClass
+        )
+      }
+    }
+
+    const interclassTexts = new Set(
+      Object.values(INTERCLASS_EXCHANGES).flatMap(
+        exchange =>
+          exchange.lines.map(line =>
+            normalize(line.text)
+          )
+      )
+    )
+
+    for (const hero of party) {
+      assert.equal(
+        scene.lines.filter(
+          line =>
+            line.speaker === hero.name &&
+            interclassTexts.has(
+              normalize(line.text)
+            )
+        ).length,
+        2,
+        `${hero.name} did not speak with both companions`
+      )
+    }
+  }
+})
+
+test("two matching classes and one different class include one attributed interclass exchange", () => {
+  const party = createParty([
+    "Knight",
+    "Knight",
+    "Mage"
+  ])
+  const scene =
+    createFirstNightCompanionScene(party)
+
+  const sameExchange =
+    getSameClassExchange("Knight")
+
+  assert.ok(sameExchange)
+
+  sameExchange.lines.forEach(
+    (line, index) =>
+      assertHeroSays(
+        scene,
+        party[index],
+        line.text,
+        "Knight same-class exchange"
+      )
+  )
+
+  assertHeroSays(
+    scene,
+    party[2],
+    getInclusionLines("Mage")[0],
+    "Mage inclusion"
+  )
+
+  const interclassExchange =
+    assertInterclassExchange(
+      scene,
+      party,
+      "Mage",
+      "Knight"
+    )
+
+  const interclassSpeakers =
+    interclassExchange.lines.map(
+      line => {
+        const spoken = findSceneLine(
+          scene,
+          line.text
+        )
+
+        assert.ok(spoken)
+        return spoken.speaker
+      }
+    )
+
+  assert.deepEqual(
+    interclassSpeakers,
+    ["Knight 0", "Mage 2"]
+  )
+  assert.equal(
+    scene.exchangeIds.filter(id =>
+      id.startsWith("pair:")
+    ).length,
+    1
+  )
+  assert.ok(
+    scene.exchangeIds.includes(
+      pairExchangeId("Mage", "Knight")
+    )
+  )
+})
+
+test("Baby Dragon parties include attributed interclass and ensemble dialogue", () => {
+  const distinctParty = createParty([
+    "Baby Dragon",
+    "Knight",
+    "Mage"
+  ])
+  const distinctScene =
+    createFirstNightCompanionScene(
+      distinctParty
+    )
+
+  assertInterclassExchange(
+    distinctScene,
+    distinctParty,
+    "Baby Dragon",
+    "Knight"
+  )
+  assertInterclassExchange(
+    distinctScene,
+    distinctParty,
+    "Baby Dragon",
+    "Mage"
+  )
+  assertInterclassExchange(
+    distinctScene,
+    distinctParty,
+    "Knight",
+    "Mage"
+  )
+
+  const duplicateParty = createParty([
+    "Baby Dragon",
+    "Fairy",
+    "Baby Dragon"
+  ])
+  const duplicateScene =
+    createFirstNightCompanionScene(
+      duplicateParty
+    )
+
+  assertHeroSays(
+    duplicateScene,
+    duplicateParty[1],
+    getInclusionLines("Fairy")[0],
+    "Fairy inclusion"
+  )
+
+  const dragonExchange =
+    assertInterclassExchange(
+      duplicateScene,
+      duplicateParty,
+      "Fairy",
+      "Baby Dragon"
+    )
+
+  assert.equal(
+    dragonExchange.lines.filter(
+      line => {
+        const spoken = findSceneLine(
+          duplicateScene,
+          line.text
+        )
+
+        return (
+          spoken !== undefined &&
+          spoken.speaker ===
+            duplicateParty[0].name
+        )
+      }
+    ).length,
+    1
+  )
+
+  const tripleParty = createParty([
+    "Baby Dragon",
+    "Baby Dragon",
+    "Baby Dragon"
+  ])
+  const tripleScene =
+    createFirstNightCompanionScene(
+      tripleParty
+    )
+  const ensemble =
+    getSameClassEnsembleExchange(
+      "Baby Dragon"
+    )
+
+  assert.ok(ensemble)
+  ensemble.lines.forEach(
+    (line, index) =>
+      assertHeroSays(
+        tripleScene,
+        tripleParty[index],
+        line.text,
+        "Baby Dragon ensemble"
+      )
+  )
+})
+
+test("different orderings of the same composition preserve every exchange and speaker", () => {
+  for (const composition of [
+    ["Knight", "Priest", "Mage"],
+    ["Knight", "Knight", "Mage"]
+  ] as const) {
+    const distinctClasses =
+      new Set(composition).size
+    const classes =
+      distinctClasses === 3
+        ? [...new Set(composition)].sort(
+          compareHeroClasses
+        )
+        : undefined
+    const duplicateClass =
+      findDuplicateClass(composition)
+    const thirdClass =
+      distinctClasses === 2
+        ? composition.find(
+          heroClass =>
+            heroClass !== duplicateClass
+        )
+        : undefined
+
+    const expectedPairIds =
+      new Set<string>()
+
+    if (classes) {
+      for (
+        let first = 0;
+        first < classes.length;
+        first += 1
+      ) {
+        for (
+          let second = first + 1;
+          second < classes.length;
+          second += 1
+        ) {
+          expectedPairIds.add(
+            pairExchangeId(
+              classes[first],
+              classes[second]
+            )
+          )
+        }
+      }
+    } else if (duplicateClass && thirdClass) {
+      expectedPairIds.add(
+        pairExchangeId(
+          thirdClass,
+          duplicateClass
+        )
+      )
+    }
+
+    for (const ordering of permutations([
+      ...composition
+    ])) {
+      const party = createParty(ordering)
+      const scene =
+        createFirstNightCompanionScene(
+          party
+        )
+
+      assert.equal(
+        scene.lines.length,
+        distinctClasses === 3 ? 31 : 30
+      )
+      assert.deepEqual(
+        new Set(
+          scene.exchangeIds.filter(id =>
+            id.startsWith("pair:")
+          )
+        ),
+        expectedPairIds
+      )
+
+      if (classes) {
+        for (
+          let first = 0;
+          first < classes.length;
+          first += 1
+        ) {
+          for (
+            let second = first + 1;
+            second < classes.length;
+            second += 1
+          ) {
+            assertInterclassExchange(
+              scene,
+              party,
+              classes[first],
+              classes[second]
+            )
+          }
+        }
+      } else if (
+        duplicateClass &&
+        thirdClass
+      ) {
+        const sameExchange =
+          getSameClassExchange(
+            duplicateClass
+          )
+        const duplicateHeroes = party.filter(
+          hero =>
+            hero.heroClass ===
+            duplicateClass
+        )
+        const thirdHero = party.find(
+          hero =>
+            hero.heroClass ===
+            thirdClass
+        )
+
+        assert.ok(sameExchange)
+        assert.ok(thirdHero)
+        assert.equal(duplicateHeroes.length, 2)
+
+        sameExchange.lines.forEach(
+          (line, index) =>
+            assertHeroSays(
+              scene,
+              duplicateHeroes[index],
+              line.text,
+              `${duplicateClass} ordering`
+            )
+        )
+
+        assert.ok(
+          getInclusionLines(thirdClass).some(
+            text => {
+              const line = findSceneLine(
+                scene,
+                text
+              )
+
+              return (
+                line !== undefined &&
+                line.speaker ===
+                  thirdHero.name
+              )
+            }
+          )
+        )
+
+        assertInterclassExchange(
+          scene,
+          party,
+          thirdClass,
+          duplicateClass
+        )
+      }
+    }
+  }
 })
 
 test("scene generation is deterministic and createSleepDialogue delegates to it", () => {

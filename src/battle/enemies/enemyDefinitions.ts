@@ -136,7 +136,7 @@ export const ENEMY_DEFINITIONS: Record<
           maxQuantity: 1
         },
         {
-          itemId: "hiPotion",
+          itemId: "tonic",
           chance: 0.08,
           minQuantity: 1,
           maxQuantity: 1
@@ -181,7 +181,7 @@ export const ENEMY_DEFINITIONS: Record<
           maxQuantity: 2
         },
         {
-          itemId: "hiPotion",
+          itemId: "tonic",
           chance: 0.2,
           minQuantity: 1,
           maxQuantity: 1
@@ -229,7 +229,7 @@ export const ENEMY_DEFINITIONS: Record<
           maxQuantity: 2
         },
         {
-          itemId: "hiPotion",
+          itemId: "tonic",
           chance: 0.35,
           minQuantity: 1,
           maxQuantity: 1
@@ -282,7 +282,7 @@ export const ENEMY_DEFINITIONS: Record<
           maxQuantity: 2
         },
         {
-          itemId: "hiPotion",
+          itemId: "tonic",
           chance: 0.5,
           minQuantity: 1,
           maxQuantity: 2

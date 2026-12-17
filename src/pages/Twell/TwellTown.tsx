@@ -41,6 +41,8 @@ import TownLocationButtons from "./TownLocationButtons"
 import LocationModal, { type Location } from "./LocationModal"
 import DialogueRenderer from "./DialogueRenderer"
 
+import { useSaveBlocker } from "../../game/save/useSaveBlocker"
+import { isTwellSaveBlocked } from "../../game/save/saveSchema"
 import "./TwellTown.css"
 
 export default function TwellTown() {
@@ -162,6 +164,34 @@ setShopMenuOpen,
     useState<ConditionalDialogueEntry | null>(null)
   const [activeGarrickDialogue, setActiveGarrickDialogue] =
     useState<ConditionalDialogueEntry | null>(null)
+
+  const dialogueActive = isTwellSaveBlocked({
+    dialogueIndices: [
+      gateDialogueIndex,
+      innPatron1DialogueIndex,
+      innPatron2DialogueIndex,
+      innDialogueIndex,
+      villagerDialogueIndex,
+      twellSistersDialogueIndex,
+      sebastianDialogueIndex,
+      windmillMillerDialogueIndex,
+      windmillApprenticeDialogueIndex,
+      windmillTravelerDialogueIndex,
+      tavernBarmaidDialogueIndex,
+      tavernGuardDialogueIndex,
+      tavernTravelerDialogueIndex,
+      mayorDialogueIndex,
+      cleoDialogueIndex,
+      storyDialogueIndex,
+      innMorningDialogueIndex
+    ],
+    activeLocation,
+    shopMenuOpen,
+    weaponShopMenuOpen,
+    sleepSequence
+  })
+
+  useSaveBlocker("twell-activity", dialogueActive)
 
   function handleSleep() {
     setActiveLocation(null)

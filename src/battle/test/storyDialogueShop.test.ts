@@ -371,14 +371,14 @@ test("shop listings expose the original items and gate conditional stock", () =>
 
   assert.deepEqual(
     getAvailableShopItems("sebastian", shopContext),
-    ["potion", "hiPotion", "antidote"]
+    ["potion", "tonic", "antidote"]
   )
   assert.deepEqual(
     getAvailableShopItems("sebastian", {
       ...shopContext,
       storyFlags: visitOutskirts(storyFlags)
     }),
-    ["potion", "hiPotion", "antidote", "revive"]
+    ["potion", "tonic", "antidote", "revive"]
   )
 
   assert.equal(
@@ -412,7 +412,7 @@ test("shop listings expose the original items and gate conditional stock", () =>
       conditionalConfig,
       shopContext
     ),
-    ["potion", "hiPotion", "antidote"]
+    ["potion", "tonic", "antidote"]
   )
   assert.deepEqual(
     getAvailableShopItemsFrom(
@@ -424,7 +424,7 @@ test("shop listings expose the original items and gate conditional stock", () =>
     ),
     [
       "potion",
-      "hiPotion",
+      "tonic",
       "antidote",
       "revive",
       "antidote"
@@ -438,8 +438,8 @@ test("existing prices and purchase rules are preserved", () => {
     "Potion - 10g"
   )
   assert.equal(
-    `${ItemRegistry.hiPotion.name} - ${ItemRegistry.hiPotion.price}g`,
-    "Hi-Potion - 25g"
+    `${ItemRegistry.tonic.name} - ${ItemRegistry.tonic.price}g`,
+    "Tonic - 25g"
   )
   assert.equal(
     `${ItemRegistry.antidote.name} - ${ItemRegistry.antidote.price}g`,

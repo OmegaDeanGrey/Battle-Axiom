@@ -11,7 +11,7 @@ export const priestTree: SkillNodeTemplate[] = [
   {
     "id": "heal",
     "name": "Heal",
-    "description": "Restores an ally's HP (Hi-Potion potency). Learned at level 1.",
+    "description": "Restores an ally's HP. Learned at level 1.",
     "cost": 0,
     "maxRank": 1,
     "minLevel": 1,

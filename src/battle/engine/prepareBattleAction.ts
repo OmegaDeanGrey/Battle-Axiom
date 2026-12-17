@@ -42,6 +42,7 @@ export function prepareBattleAction(
       event =>
         event.type === "damage" ||
         event.type === "heal" ||
+        event.type === "ap-restore" ||
         event.type === "revive" ||
         event.type === "status-applied" ||
         event.type === "status-removed"

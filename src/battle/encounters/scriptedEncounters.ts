@@ -23,7 +23,7 @@ export const SCRIPTED_ENCOUNTERS: Record<
       ],
       loot: [
         {
-          itemId: "hiPotion",
+          itemId: "tonic",
           chance: 0.35,
           minQuantity: 1,
           maxQuantity: 1

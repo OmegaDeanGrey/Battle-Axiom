@@ -258,7 +258,7 @@ export default function PartyScreenModal({
                           </div>
                           <div className="party-screen-hero-class">
                             {hero.heroClass} · Lv{" "}
-                            {hero.level}
+                            {hero.level} · EXP: {hero.xp}
                           </div>
                           <div className="party-screen-hero-stats">
                             HP {hero.hp}/{hero.maxHp} ·

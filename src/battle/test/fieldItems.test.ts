@@ -126,26 +126,32 @@ test("a potion heals an injured hero and deducts one item", () => {
   )
 })
 
-test("healing never exceeds maximum HP", () => {
+test("Tonic restores 10 AP and does not restore HP", () => {
   const hero = makeHero(
     createKnight,
     "knight-1",
     100
   )
+  hero.ap = 3
+  hero.maxAp = 20
 
   const result = expectSuccess(
     applyFieldItemUse(
       makeState(hero, {
-        hiPotion: 1
+        tonic: 1
       }),
       hero.id,
-      "hiPotion"
+      "tonic"
     )
   )
 
   assert.equal(
+    result.state.party[0]?.ap,
+    13
+  )
+  assert.equal(
     result.state.party[0]?.hp,
-    hero.maxHp
+    100
   )
   assert.deepEqual(
     result.state.inventory,
@@ -153,7 +159,75 @@ test("healing never exceeds maximum HP", () => {
   )
   assert.match(
     result.message,
-    /recovered 20 HP/
+    /recovered 10 AP/
+  )
+})
+
+test("Tonic respects max AP and is not consumed at full AP", () => {
+  const hero = makeHero(
+    createKnight,
+    "knight-1",
+    100
+  )
+  hero.ap = 17
+  hero.maxAp = 20
+
+  const capped = expectSuccess(
+    applyFieldItemUse(
+      makeState(hero, {
+        tonic: 1
+      }),
+      hero.id,
+      "tonic"
+    )
+  )
+
+  assert.equal(
+    capped.state.party[0]?.ap,
+    20
+  )
+  assert.deepEqual(
+    capped.state.inventory,
+    {}
+  )
+
+  const full = makeHero(
+    createKnight,
+    "knight-2",
+    100
+  )
+  full.ap = 20
+  full.maxAp = 20
+
+  assert.deepEqual(
+    getFieldTargetEligibility(
+      full,
+      "tonic"
+    ),
+    {
+      eligible: false,
+      reason: "full-ap"
+    }
+  )
+
+  const result = expectFailure(
+    applyFieldItemUse(
+      makeState(full, {
+        tonic: 2
+      }),
+      full.id,
+      "tonic"
+    )
+  )
+
+  assert.equal(
+    result.reason,
+    "invalid-target"
+  )
+  assert.equal(full.ap, 20)
+  assert.equal(
+    result.message.includes("AP is already full"),
+    true
   )
 })
 
@@ -190,6 +264,33 @@ test("a potion is not consumed when the hero is at full HP", () => {
     "invalid-target"
   )
   assert.equal(hero.hp, 120)
+})
+
+test("Tonic cannot be used on a defeated hero and is not consumed", () => {
+  const hero = makeHero(
+    createKnight,
+    "knight-1",
+    0
+  )
+  hero.ap = 0
+  hero.maxAp = 20
+
+  const result = expectFailure(
+    applyFieldItemUse(
+      makeState(hero, {
+        tonic: 1
+      }),
+      hero.id,
+      "tonic"
+    )
+  )
+
+  assert.equal(
+    result.reason,
+    "invalid-target"
+  )
+  assert.equal(hero.hp, 0)
+  assert.equal(hero.ap, 0)
 })
 
 test("a potion cannot resurrect a defeated hero", () => {

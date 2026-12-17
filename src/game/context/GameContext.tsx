@@ -77,6 +77,27 @@ import type {
   ConditionalDialogueEntry
 } from "../dialogue/conditionalDialogue"
 
+import type {
+  GameStateSnapshot,
+  SaveData,
+  SaveSlot
+} from "../save/saveSchema"
+import {
+  AUTOSAVE_SLOT,
+  canUseManualSave,
+  createFreshGameStateSnapshot,
+  createGameStateSnapshot,
+  hasLivingHero,
+  hydrateSavedUnit
+} from "../save/saveSchema"
+import type {
+  SaveListEntry,
+  SaveResult,
+  VoidSaveResult
+} from "../save/saveManager"
+import { defaultSaveManager } from "../save/defaultSaveManager"
+import type { SaveManager } from "../save/saveManager"
+
 export type InventoryId = ItemId | RelicId | KeyItemId
 
 export type PurchaseOutcome =
@@ -111,6 +132,18 @@ export type BattleResult = {
   finalUnits: Unit[]
   conclusion?: string
 }
+
+export type GameLoadResult =
+  | {
+      ok: true
+      location: string
+      data: SaveData
+    }
+  | {
+      ok: false
+      reason: string
+      message: string
+    }
 
 type GameContextType = {
 
@@ -269,10 +302,53 @@ setRelationships: React.Dispatch<
   React.SetStateAction<Relationship[]>
 >
 
-recruitedHeroes: Unit[]
+  recruitedHeroes: Unit[]
 
-registerHeroes: (heroes: Unit[]) => void
+  registerHeroes: (heroes: Unit[]) => void
 
+  currentLocation: string
+
+  setCurrentLocation: (
+    location: string
+  ) => void
+
+  canSave: boolean
+
+  setSaveBlocker: (
+    id: string,
+    blocked: boolean
+  ) => void
+
+  getGameStateSnapshot: () => GameStateSnapshot
+
+  applyGameStateSnapshot: (
+    snapshot: GameStateSnapshot
+  ) => void
+
+  startNewGame: () => void
+
+  saveGame: (
+    slot: SaveSlot,
+    options?: { overwrite?: boolean }
+  ) => Promise<SaveResult>
+
+  loadGame: (
+    slot: SaveSlot
+  ) => Promise<GameLoadResult>
+
+  continueGame: () => Promise<GameLoadResult>
+
+  listSaves: () => Promise<SaveListEntry[]>
+
+  deleteSave: (
+    slot: SaveSlot
+  ) => Promise<VoidSaveResult>
+
+  clearAllSaves: () => Promise<VoidSaveResult>
+
+  getPlaytimeSeconds: () => number
+
+  autosaveError: string | null
 }
 
 const GameContext =
@@ -281,18 +357,20 @@ const GameContext =
   >(undefined)
 
 export function GameProvider({
-  children
+  children,
+  saveManager = defaultSaveManager
 }: {
   children: React.ReactNode
+  saveManager?: SaveManager
 }) {
 
-  const [party, setParty] =
+  const [party, setPartyState] =
     useState<Unit[]>([])
 
-  const [relationships, setRelationships] =
+  const [relationships, setRelationshipsState] =
   useState<Relationship[]>([])
 
-  const [recruitedHeroes, setRecruitedHeroes] =
+  const [recruitedHeroes, setRecruitedHeroesState] =
   useState<Unit[]>([])
 
   const [gold, setGoldState] =
@@ -310,11 +388,16 @@ export function GameProvider({
   const recruitedHeroesRef =
     useRef(recruitedHeroes)
 
+  const relationshipsRef =
+    useRef(relationships)
+
   useEffect(() => {
     partyRef.current = party
     recruitedHeroesRef.current =
       recruitedHeroes
-  }, [party, recruitedHeroes])
+    relationshipsRef.current =
+      relationships
+  }, [party, recruitedHeroes, relationships])
 
   const fieldStateRef =
     useRef<FieldItemState>({
@@ -342,6 +425,178 @@ export function GameProvider({
     )
   }, [party, recruitedHeroes, inventory])
 
+  const [
+    currentLocation,
+    setCurrentLocationState
+  ] = useState("/")
+
+  const currentLocationRef =
+    useRef(currentLocation)
+
+  const [saveBlockers, setSaveBlockers] =
+    useState<Record<string, boolean>>({})
+
+  const playtimeStartedAtRef =
+    useRef(Date.now())
+
+  const basePlaytimeSecondsRef =
+    useRef(0)
+
+  const [
+    autosaveRevision,
+    setAutosaveRevision
+  ] = useState(0)
+
+  const [autosaveError, setAutosaveError] =
+    useState<string | null>(null)
+
+  const autosavePendingRef = useRef(false)
+  const autosaveInFlightRef = useRef(false)
+  const autosaveTimerRef = useRef<
+    ReturnType<typeof setTimeout> | null
+  >(null)
+
+  const stableSaveLocations = new Set([
+    "/world",
+    "/twell"
+  ])
+
+  const hasSaveBlocker = Object.values(
+    saveBlockers
+  ).some(Boolean)
+
+  const canSave =
+    party.length > 0 &&
+    stableSaveLocations.has(currentLocation) &&
+    !hasSaveBlocker
+
+  function getPlaytimeSeconds(): number {
+    return (
+      basePlaytimeSecondsRef.current +
+      (Date.now() -
+        playtimeStartedAtRef.current) /
+        1000
+    )
+  }
+
+  function syncFieldState() {
+    fieldStateRef.current = {
+      party: partyRef.current,
+      recruitedHeroes:
+        recruitedHeroesRef.current,
+      inventory:
+        inventoryRef.current as FieldItemState["inventory"]
+    }
+  }
+
+  function writeParty(next: Unit[]) {
+    const cloned = structuredClone(next)
+
+    partyRef.current = cloned
+    setPartyState(cloned)
+    syncFieldState()
+  }
+
+  function writeRecruitedHeroes(
+    next: Unit[]
+  ) {
+    const cloned = structuredClone(next)
+
+    recruitedHeroesRef.current = cloned
+    setRecruitedHeroesState(cloned)
+    syncFieldState()
+  }
+
+  function writeRelationships(
+    next: Relationship[]
+  ) {
+    const cloned = structuredClone(next)
+
+    relationshipsRef.current = cloned
+    setRelationshipsState(cloned)
+  }
+
+  function setParty(next: Unit[]) {
+    writeParty(next)
+  }
+
+  function setRelationships(
+    next: React.SetStateAction<Relationship[]>
+  ) {
+    const resolved =
+      typeof next === "function"
+        ? next(relationshipsRef.current)
+        : next
+
+    writeRelationships(resolved)
+  }
+
+  const setSaveBlocker = useCallback((
+    id: string,
+    blocked: boolean
+  ) => {
+    setSaveBlockers(previous => {
+      if (previous[id] === blocked) {
+        return previous
+      }
+
+      const next = { ...previous }
+
+      if (blocked) {
+        next[id] = true
+      } else {
+        delete next[id]
+      }
+
+      return next
+    })
+  }, [])
+
+  const scheduleAutosaveFlush = useCallback(() => {
+    if (autosaveTimerRef.current !== null) {
+      return
+    }
+
+    autosaveTimerRef.current = setTimeout(() => {
+      autosaveTimerRef.current = null
+
+      if (autosavePendingRef.current) {
+        setAutosaveRevision(
+          revision => revision + 1
+        )
+      }
+    }, 0)
+  }, [])
+
+  function markAutosaveCheckpoint() {
+    if (!hasLivingHero(partyRef.current)) {
+      return
+    }
+
+    autosavePendingRef.current = true
+
+    if (autosaveInFlightRef.current) {
+      return
+    }
+
+    scheduleAutosaveFlush()
+  }
+
+  function setCurrentLocation(
+    location: string
+  ) {
+    if (location === currentLocationRef.current) {
+      return
+    }
+
+    currentLocationRef.current = location
+    setCurrentLocationState(location)
+
+    if (stableSaveLocations.has(location)) {
+      markAutosaveCheckpoint()
+    }
+  }
+
   function setGold(nextGold: number) {
     goldRef.current = nextGold
     setGoldState(nextGold)
@@ -351,6 +606,9 @@ export function GameProvider({
     completedScriptedEncounters,
     setCompletedScriptedEncounters
   ] = useState<CompletedScriptedEncounters>({})
+
+  const completedScriptedEncountersRef =
+    useRef(completedScriptedEncounters)
 
   const [storyFlags, setStoryFlags] =
     useState<StoryFlags>(() =>
@@ -363,25 +621,46 @@ export function GameProvider({
     storyFlagsRef.current = storyFlags
   }, [storyFlags])
 
+  function writeStoryFlags(next: StoryFlags) {
+    storyFlagsRef.current = next
+    setStoryFlags(next)
+  }
+
+  function writeCompletedScriptedEncounters(
+    next: CompletedScriptedEncounters
+  ) {
+    completedScriptedEncountersRef.current =
+      next
+    setCompletedScriptedEncounters(next)
+  }
+
   const setStoryFlag = useCallback((
     flag: StoryFlag,
     value = true
   ) => {
-    setStoryFlags(prev =>
-      setStoryFlagValue(prev, flag, value)
+    const next = setStoryFlagValue(
+      storyFlagsRef.current,
+      flag,
+      value
     )
+
+    storyFlagsRef.current = next
+    setStoryFlags(next)
   }, [])
 
   const getStoryFlag = useCallback((
     flag: StoryFlag
   ) =>
-    getStoryFlagValue(storyFlags, flag)
-  , [storyFlags])
+    getStoryFlagValue(storyFlagsRef.current, flag)
+  , [])
 
   const visitOutskirts = useCallback(() => {
-    setStoryFlags(prev =>
-      visitOutskirtsFlags(prev)
+    const next = visitOutskirtsFlags(
+      storyFlagsRef.current
     )
+
+    storyFlagsRef.current = next
+    setStoryFlags(next)
   }, [])
 
   const sleepingQuartersUnlocked =
@@ -443,14 +722,22 @@ export function GameProvider({
   const [examinedObjects, setExaminedObjects] =
     useState<string[]>([])
 
+  const examinedObjectsRef =
+    useRef(examinedObjects)
+
   const [deliveredDialogueIds, setDeliveredDialogueIds] =
     useState<string[]>([])
+
+  const deliveredDialogueIdsRef =
+    useRef(deliveredDialogueIds)
 
   const hasDeliveredDialogue = useCallback((
     dialogueId: string
   ) =>
-    deliveredDialogueIds.includes(dialogueId)
-  , [deliveredDialogueIds])
+    deliveredDialogueIdsRef.current.includes(
+      dialogueId
+    )
+  , [])
 
   const completeDialogue = useCallback((
     entry: Pick<
@@ -458,36 +745,55 @@ export function GameProvider({
       "id" | "conversationId"
     >
   ) => {
-    setDeliveredDialogueIds(prev =>
-      completeDialogueEntry(prev, entry)
+    const next = completeDialogueEntry(
+      deliveredDialogueIdsRef.current,
+      entry
     )
+
+    deliveredDialogueIdsRef.current = next
+    setDeliveredDialogueIds(next)
   }, [])
 
+  function writeExaminedObjects(next: string[]) {
+    examinedObjectsRef.current = next
+    setExaminedObjects(next)
+  }
+
   function examineObject(objectId: string) {
-    setExaminedObjects(prev =>
-      prev.includes(objectId)
-        ? prev
-        : [...prev, objectId]
-    )
+    if (
+      examinedObjectsRef.current.includes(
+        objectId
+      )
+    ) {
+      return
+    }
+
+    writeExaminedObjects([
+      ...examinedObjectsRef.current,
+      objectId
+    ])
   }
 
   function registerHeroes(heroes: Unit[]) {
-  setRecruitedHeroes(prev => {
     const byId = new Map(
-      prev.map(hero => [hero.id, hero])
+      recruitedHeroesRef.current.map(
+        hero => [hero.id, hero]
+      )
     )
 
     heroes.forEach(hero => {
       byId.set(hero.id, hero)
     })
 
-    return [...byId.values()]
-  })
+    writeRecruitedHeroes([...byId.values()])
 
-  setRelationships(prev =>
-    registerRelationshipMembers(prev, heroes)
-  )
-}
+    writeRelationships(
+      registerRelationshipMembers(
+        relationshipsRef.current,
+        heroes
+      )
+    )
+  }
 
   function updateHero(
     heroId: string,
@@ -495,8 +801,10 @@ export function GameProvider({
   ) {
 
     const hero =
-      party.find(h => h.id === heroId) ??
-      recruitedHeroes.find(
+      partyRef.current.find(
+        h => h.id === heroId
+      ) ??
+      recruitedHeroesRef.current.find(
         h => h.id === heroId
       )
 
@@ -508,15 +816,19 @@ export function GameProvider({
 
     if (!updated) return
 
-    setParty(prev =>
-      prev.map(h =>
-        h.id === heroId ? updated : h
+    writeParty(
+      partyRef.current.map(h =>
+        h.id === heroId
+          ? structuredClone(updated)
+          : h
       )
     )
 
-    setRecruitedHeroes(prev =>
-      prev.map(h =>
-        h.id === heroId ? updated : h
+    writeRecruitedHeroes(
+      recruitedHeroesRef.current.map(h =>
+        h.id === heroId
+          ? structuredClone(updated)
+          : h
       )
     )
 
@@ -526,12 +838,18 @@ export function GameProvider({
     battleUnits: Unit[]
   ) {
 
-    setParty(prev =>
-      commitBattleProgress(prev, battleUnits)
+    writeParty(
+      commitBattleProgress(
+        partyRef.current,
+        battleUnits
+      )
     )
 
-    setRecruitedHeroes(prev =>
-      commitBattleProgress(prev, battleUnits)
+    writeRecruitedHeroes(
+      commitBattleProgress(
+        recruitedHeroesRef.current,
+        battleUnits
+      )
     )
 
   }
@@ -584,27 +902,31 @@ export function GameProvider({
         result.encounterId
       )
     }
+
+    markAutosaveCheckpoint()
   }
 
   function completeScriptedEncounter(
     locationId: string,
     encounterId: string
   ) {
-    setCompletedScriptedEncounters(previous =>
+    writeCompletedScriptedEncounters(
       addCompletedScriptedEncounter(
-        previous,
+        completedScriptedEncountersRef.current,
         locationId,
         encounterId
       )
     )
 
-    setStoryFlags(previous =>
+    writeStoryFlags(
       unlockTavernForEncounter(
-        previous,
+        storyFlagsRef.current,
         locationId,
         encounterId
       )
     )
+
+    markAutosaveCheckpoint()
   }
 
   function addItem(
@@ -721,15 +1043,9 @@ export function GameProvider({
           : hero
       )
 
-    partyRef.current = replace(
-      partyRef.current
-    )
-    recruitedHeroesRef.current =
+    writeParty(replace(partyRef.current))
+    writeRecruitedHeroes(
       replace(recruitedHeroesRef.current)
-
-    setParty(prev => replace(prev))
-    setRecruitedHeroes(prev =>
-      replace(prev)
     )
   }
 
@@ -875,30 +1191,10 @@ export function GameProvider({
       return outcome
     }
 
-    const updatedHero =
-      outcome.state.party.find(
-        unit => unit.id === heroId
-      )
-
-    fieldStateRef.current = outcome.state
-
-    if (updatedHero) {
-      setParty(prev =>
-        prev.map(unit =>
-          unit.id === heroId
-            ? structuredClone(updatedHero)
-            : unit
-        )
-      )
-
-      setRecruitedHeroes(prev =>
-        prev.map(unit =>
-          unit.id === heroId
-            ? structuredClone(updatedHero)
-            : unit
-        )
-      )
-    }
+    writeParty(outcome.state.party)
+    writeRecruitedHeroes(
+      outcome.state.recruitedHeroes
+    )
 
     inventoryRef.current =
       outcome.state.inventory as Inventory
@@ -912,10 +1208,277 @@ export function GameProvider({
 
   function healParty() {
 
-    setParty(prev => restPartyAtInn(prev))
-    setRecruitedHeroes(prev => restPartyAtInn(prev))
+    writeParty(
+      restPartyAtInn(partyRef.current)
+    )
+    writeRecruitedHeroes(
+      restPartyAtInn(
+        recruitedHeroesRef.current
+      )
+    )
 
+    markAutosaveCheckpoint()
   }
+
+  const getGameStateSnapshot = useCallback(
+    (): GameStateSnapshot =>
+      createGameStateSnapshot({
+        party: partyRef.current,
+        recruitedHeroes:
+          recruitedHeroesRef.current,
+        relationships:
+          relationshipsRef.current,
+        gold: goldRef.current,
+        inventory: inventoryRef.current,
+        storyFlags: storyFlagsRef.current,
+        completedScriptedEncounters:
+          completedScriptedEncountersRef.current,
+        deliveredDialogueIds:
+          deliveredDialogueIdsRef.current,
+        examinedObjects:
+          examinedObjectsRef.current,
+        currentLocation:
+          currentLocationRef.current,
+        playtimeSeconds:
+          basePlaytimeSecondsRef.current +
+          (Date.now() -
+            playtimeStartedAtRef.current) /
+            1000
+      }),
+    []
+  )
+
+  const applyGameStateSnapshot = useCallback(
+    (snapshot: GameStateSnapshot) => {
+    const next = structuredClone(snapshot)
+    const nextParty =
+      next.party.map(hydrateSavedUnit)
+    const nextRecruits =
+      next.recruitedHeroes.map(
+        hydrateSavedUnit
+      )
+
+    partyRef.current = nextParty
+    setPartyState(nextParty)
+
+    recruitedHeroesRef.current =
+      nextRecruits
+    setRecruitedHeroesState(nextRecruits)
+
+    relationshipsRef.current =
+      next.relationships
+    setRelationshipsState(
+      next.relationships
+    )
+
+    goldRef.current = next.gold
+    setGoldState(next.gold)
+
+    inventoryRef.current = next.inventory
+    setInventoryState(next.inventory)
+
+    storyFlagsRef.current = next.storyFlags
+    setStoryFlags(next.storyFlags)
+
+    completedScriptedEncountersRef.current =
+      next.completedScriptedEncounters
+    setCompletedScriptedEncounters(
+      next.completedScriptedEncounters
+    )
+
+    deliveredDialogueIdsRef.current =
+      next.deliveredDialogueIds
+    setDeliveredDialogueIds(
+      next.deliveredDialogueIds
+    )
+
+    examinedObjectsRef.current =
+      next.examinedObjects
+    setExaminedObjects(next.examinedObjects)
+
+    currentLocationRef.current =
+      next.currentLocation
+    setCurrentLocationState(
+      next.currentLocation
+    )
+
+    setSaveBlockers({})
+    fieldUseGateRef.current = { busy: false }
+    fieldStateRef.current = {
+      party: nextParty,
+      recruitedHeroes: nextRecruits,
+      inventory:
+        next.inventory as FieldItemState["inventory"]
+    }
+
+    basePlaytimeSecondsRef.current =
+      next.playtimeSeconds
+    playtimeStartedAtRef.current = Date.now()
+
+      setAutosaveError(null)
+    },
+    []
+  )
+
+  const startNewGame = useCallback(() => {
+    applyGameStateSnapshot(
+      createFreshGameStateSnapshot()
+    )
+  }, [applyGameStateSnapshot])
+
+  const saveGame = useCallback(async (
+    slot: SaveSlot,
+    options: { overwrite?: boolean } = {}
+  ): Promise<SaveResult> => {
+    if (
+      !canUseManualSave(slot, { canSave })
+    ) {
+      return {
+        ok: false,
+        reason: "save-not-allowed",
+        message:
+          "Saving is only available during stable gameplay."
+      }
+    }
+
+    return saveManager.save(
+      slot,
+      getGameStateSnapshot(),
+      options
+    )
+  }, [canSave, getGameStateSnapshot, saveManager])
+
+  const loadGame = useCallback(async (
+    slot: SaveSlot
+  ): Promise<GameLoadResult> => {
+    const result = await saveManager.load(slot)
+
+    if (!result.ok) {
+      return result
+    }
+
+    applyGameStateSnapshot(result.data.game)
+
+    return {
+      ok: true,
+      location: result.data.currentLocation,
+      data: result.data
+    }
+  }, [applyGameStateSnapshot, saveManager])
+
+  const continueGame = useCallback(
+    async (): Promise<GameLoadResult> => {
+      const mostRecent =
+        await saveManager.getMostRecent()
+
+      if (!mostRecent) {
+        return {
+          ok: false,
+          reason: "missing-save",
+          message:
+            "There are no saved games to continue."
+        }
+      }
+
+      return loadGame(mostRecent.slot)
+    },
+    [loadGame, saveManager]
+  )
+
+  const listSaves = useCallback(
+    async (): Promise<SaveListEntry[]> =>
+      saveManager.list(),
+    [saveManager]
+  )
+
+  const deleteSave = useCallback(async (
+    slot: SaveSlot
+  ): Promise<VoidSaveResult> =>
+    saveManager.delete(slot),
+  [saveManager])
+
+  const clearAllSaves = useCallback(
+    async (): Promise<VoidSaveResult> =>
+      saveManager.clearAll(),
+    [saveManager]
+  )
+
+  useEffect(() => {
+    if (
+      autosaveRevision === 0 ||
+      !autosavePendingRef.current ||
+      autosaveInFlightRef.current
+    ) {
+      return
+    }
+
+    autosavePendingRef.current = false
+    autosaveInFlightRef.current = true
+
+    const snapshot = createGameStateSnapshot({
+      party: partyRef.current,
+      recruitedHeroes:
+        recruitedHeroesRef.current,
+      relationships:
+        relationshipsRef.current,
+      gold: goldRef.current,
+      inventory: inventoryRef.current,
+      storyFlags: storyFlagsRef.current,
+      completedScriptedEncounters:
+        completedScriptedEncountersRef.current,
+      deliveredDialogueIds:
+        deliveredDialogueIdsRef.current,
+      examinedObjects:
+        examinedObjectsRef.current,
+      currentLocation:
+        currentLocationRef.current,
+      playtimeSeconds:
+        basePlaytimeSecondsRef.current +
+        (Date.now() -
+          playtimeStartedAtRef.current) /
+          1000
+    })
+
+    saveManager
+      .save(
+        AUTOSAVE_SLOT,
+        snapshot,
+        { overwrite: true }
+      )
+      .then(result => {
+        setAutosaveError(
+          result.ok ? null : result.message
+        )
+      })
+      .catch(error => {
+        setAutosaveError(
+          error instanceof Error
+            ? error.message
+            : "Autosave failed."
+        )
+      })
+      .finally(() => {
+        autosaveInFlightRef.current = false
+
+        if (autosavePendingRef.current) {
+          scheduleAutosaveFlush()
+        }
+      })
+  }, [
+    autosaveRevision,
+    scheduleAutosaveFlush,
+    saveManager,
+    party,
+    recruitedHeroes,
+    relationships,
+    gold,
+    inventory,
+    storyFlags,
+    completedScriptedEncounters,
+    deliveredDialogueIds,
+    examinedObjects,
+    currentLocation
+  ])
 
   return (
 
@@ -985,6 +1548,24 @@ export function GameProvider({
 
         recruitedHeroes,
         registerHeroes,
+
+        currentLocation,
+        setCurrentLocation,
+
+        canSave,
+        setSaveBlocker,
+
+        getGameStateSnapshot,
+        applyGameStateSnapshot,
+        startNewGame,
+        saveGame,
+        loadGame,
+        continueGame,
+        listSaves,
+        deleteSave,
+        clearAllSaves,
+        getPlaytimeSeconds,
+        autosaveError,
 
       }}
     >

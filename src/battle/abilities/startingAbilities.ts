@@ -1,5 +1,4 @@
 import type { Ability } from "../models/ability"
-import { ItemRegistry } from "../../game/data/ItemRegistry"
 import { BasicAttack } from "./basicAttack"
 import { Claw } from "./claw"
 import { Poison } from "../status/poison"
@@ -11,9 +10,7 @@ import {
   StrengthenedShield
 } from "../status/statusEffects"
 
-const HI_POTION_HEAL = ItemRegistry.hiPotion.combat?.effects.find(
-  (e): e is { type: "heal"; amount: number } => e.type === "heal"
-)?.amount ?? 150
+const PRIEST_HEAL_AMOUNT = 150
 
 // Basic Attack base is amount 15, multiplier 1 (see basicAttack.ts).
 const BASIC_ATTACK_AMOUNT = 15
@@ -31,7 +28,7 @@ export const Heal: Ability = {
   name: "Heal",
   apCost: 8,
   target: "ally",
-  effects: [{ type: "heal", amount: HI_POTION_HEAL }]
+  effects: [{ type: "heal", amount: PRIEST_HEAL_AMOUNT }]
 }
 
 export const PoisonStab: Ability = {

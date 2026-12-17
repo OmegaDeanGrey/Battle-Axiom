@@ -1,6 +1,6 @@
 export const DREAM_SPEAKER = "???"
 
-export const DREAM_PORTRAIT = "/DreamVoice.png"
+export const DREAM_PORTRAIT = "/Candle.png"
 
 export const OPENING_WHISPERS = [
   "Pssst... you awake?",

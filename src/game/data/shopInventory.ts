@@ -54,7 +54,7 @@ export const SEBASTIAN_SHOP_ITEMS:
     condition: { type: "always" }
   },
   {
-    itemId: "hiPotion",
+    itemId: "tonic",
     condition: { type: "always" }
   },
   {

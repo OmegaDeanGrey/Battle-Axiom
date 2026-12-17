@@ -6,6 +6,7 @@ import {
   applyDamage,
   applyHealing
 } from "../models/hp"
+import { restoreAp } from "../models/ap"
 import { recordCombatEvent } from "../events/combatEvents"
 import { reviveUnit } from "./reviveUnit"
 import { getEffectiveStats } from "../status/effectiveStats"
@@ -218,6 +219,36 @@ case "damage": {
         actorId: source.id,
         targetId: target.id,
         amount: healed
+      })
+
+      break
+    }
+
+    case "restoreAp": {
+      if (target.hp <= 0) break
+
+      const before = target.ap ?? 0
+      const next = restoreAp(
+        before,
+        target.maxAp ?? 0,
+        effect.amount
+      )
+
+      if (next === before) break
+
+      target.ap = next
+
+      const restored = next - before
+
+      state.log.push(
+        `${target.name} recovers ${restored} AP`
+      )
+
+      recordCombatEvent(state, {
+        type: "ap-restore",
+        actorId: source.id,
+        targetId: target.id,
+        amount: restored
       })
 
       break

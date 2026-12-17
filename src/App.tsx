@@ -22,6 +22,7 @@ import {
   BrowserRouter,
   Routes,
   Route,
+  useLocation,
   useNavigate,
   useParams
 } from "react-router-dom"
@@ -57,14 +58,22 @@ from "./battle/models/unit"
 
 import WorldMap from "./pages/WorldMap"
 import TwellTown from "./pages/Twell/TwellTown"
-import GlobalPartyButton from "./game/components/GlobalPartyButton"
+import GameMenu from "./game/components/GameMenu"
+import { useSaveBlocker } from "./game/save/useSaveBlocker"
 
 
 const DEFAULT_BATTLE_LOCATION = "twell-outskirts"
 
 
 export default function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
+  )
+}
 
+function AppRoutes() {
 
   const {
     party,
@@ -73,16 +82,19 @@ export default function App() {
     applyBattleResult,
     visitOutskirts,
     storyFlags,
-    inventory
+    inventory,
+    setCurrentLocation
   } = useGame()
 
+  const routeLocation = useLocation()
 
+  useEffect(() => {
+    setCurrentLocation(routeLocation.pathname)
+  }, [routeLocation.pathname, setCurrentLocation])
 
   return (
-
-    <BrowserRouter>
-
-      <GlobalPartyButton />
+    <>
+      <GameMenu />
 
       <Routes>
 
@@ -154,9 +166,7 @@ export default function App() {
 
 
       </Routes>
-
-    </BrowserRouter>
-
+    </>
   )
 
 }
@@ -220,6 +230,8 @@ function BattleScreen({
 }) {
 
   const navigate = useNavigate()
+
+  useSaveBlocker("battle", true)
 
   useEffect(() => {
     if (locationId === "twell-outskirts") {

@@ -71,6 +71,14 @@ export function getValidItemTargetIds(
           )
         }
 
+        if (effect.type === "restoreAp") {
+          return (
+            unit.hp > 0 &&
+            (unit.ap ?? 0) <
+              (unit.maxAp ?? 0)
+          )
+        }
+
         if (
           effect.type === "removeStatus"
         ) {

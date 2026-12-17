@@ -1,40 +1,63 @@
 #mainmenu {
-    background-image: url("../assets/BattleAxiomBG.png");
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: cover;
-    height: 98vh;
-    display: grid;
-    justify-content: center;
-    align-items: center;
-    border:4px rgb(10, 10, 10) double;
-   
+  background-image: url("../assets/BattleAxiomBG.png");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  height: 98vh;
+  display: grid;
+  justify-content: center;
+  align-items: center;
+  border: 4px rgb(10, 10, 10) double;
 }
 
 #MMTitle {
-    color: aliceblue;
-    text-shadow: 5px 2px black;
-    font-size: 160px;
-    font-family: Georgia, 'Times New Roman', Times, serif;
+  color: aliceblue;
+  text-shadow: 5px 2px black;
+  font-size: 160px;
+  font-family: Georgia, "Times New Roman", Times, serif;
+  text-align: center;
 }
 
-#MMButton {
-    border-radius: 15px;
-    width: 220px;
-    height: 90px;
-    color:aliceblue;
-    font-size: 30px;
-    font-family: Georgia, 'Times New Roman', Times, serif;
-    text-shadow: 2px 2px rgb(3, 3, 3);
-    background-color: rgba(0, 0, 0, 0.494);
-    box-shadow: 4px 4px 14px black;
-    transition: transform 300ms;
-    margin-left: 400px;
-    margin-top: -690px;
-  
+.MMMenuButtons {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
 }
 
-#MMButton:hover {
-    transform: scale(1.12);
-    color: yellow;
+#MMButton,
+#MMLoadButton,
+#MMNewButton {
+  border-radius: 15px;
+  width: 220px;
+  height: 90px;
+  color: aliceblue;
+  font-size: 30px;
+  font-family: Georgia, "Times New Roman", Times, serif;
+  text-shadow: 2px 2px rgb(3, 3, 3);
+  background-color: rgba(0, 0, 0, 0.494);
+  box-shadow: 4px 4px 14px black;
+  transition: transform 300ms;
+  cursor: pointer;
+}
+
+#MMButton:hover:not(:disabled),
+#MMLoadButton:hover:not(:disabled),
+#MMNewButton:hover:not(:disabled) {
+  transform: scale(1.08);
+  color: yellow;
+}
+
+#MMButton:disabled,
+#MMLoadButton:disabled,
+#MMNewButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.MMFeedback {
+  color: #f0d36a;
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 18px;
+  text-align: center;
+  text-shadow: 2px 2px black;
 }

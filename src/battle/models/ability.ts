@@ -29,6 +29,10 @@ export type AbilityEffect =
       amount: number
     }
   | {
+      type: "restoreAp"
+      amount: number
+    }
+  | {
       type: "removeStatus"
       statusId: string
     }

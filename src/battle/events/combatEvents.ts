@@ -40,6 +40,13 @@ export type CombatEvent =
     }
 
   | {
+      type: "ap-restore"
+      actorId: string
+      targetId: string
+      amount: number
+    }
+
+  | {
       type: "revive"
       actorId: string
       targetId: string

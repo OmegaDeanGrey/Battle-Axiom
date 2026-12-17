@@ -33,7 +33,7 @@ export type ItemDefinition<
 
 export type ItemId =
   | "potion"
-  | "hiPotion"
+  | "tonic"
   | "antidote"
   | "revive"
 
@@ -59,19 +59,19 @@ export const ItemRegistry: Record<
     }
   },
 
-  hiPotion: {
-    id: "hiPotion",
-    name: "Hi-Potion",
+  tonic: {
+    id: "tonic",
+    name: "Tonic",
     price: 25,
     image: "/Hi-Potion.png",
-    description: "Restores 150 HP.",
+    description: "Restores 10 AP.",
     rarity: "uncommon",
     combat: {
       targetMode: "ally",
       effects: [
         {
-          type: "heal",
-          amount: 150
+          type: "restoreAp",
+          amount: 10
         }
       ]
     }
@@ -177,6 +177,9 @@ export function describeItemEffects(
     .map(effect => {
       if (effect.type === "heal") {
         return `Restores up to ${effect.amount} HP`
+      }
+      if (effect.type === "restoreAp") {
+        return `Restores up to ${effect.amount} AP`
       }
       if (effect.type === "revive") {
         return `Revives at ${effect.hpPercent * 100}% HP`

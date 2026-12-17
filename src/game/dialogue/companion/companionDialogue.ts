@@ -225,6 +225,28 @@ export function createFirstNightCompanionScene(
     exchangeIds.push(unique)
   }
 
+  function addInterclassPair(
+    first: Unit,
+    second: Unit
+  ) {
+    addExchangeId(
+      `pair:${createInterclassKey(
+        first.heroClass,
+        second.heroClass
+      )}`
+    )
+
+    pushExchange(
+      lines,
+      usage,
+      getInterclassExchange(
+        first.heroClass,
+        second.heroClass
+      ),
+      [first, second]
+    )
+  }
+
   for (
     const whisper of OPENING_WHISPERS
   ) {
@@ -254,6 +276,7 @@ export function createFirstNightCompanionScene(
         hero.heroClass ===
         heroes[0].heroClass
     )
+  let thirdHero: Unit | undefined
 
   for (const hero of heroes) {
     pushPhaseLine(
@@ -302,7 +325,7 @@ export function createFirstNightCompanionScene(
         heroes
       )
     } else if (duplicatePair) {
-      const thirdHero =
+      thirdHero =
         heroes.find(
           hero =>
             hero !== duplicatePair[0] &&
@@ -342,26 +365,9 @@ export function createFirstNightCompanionScene(
         )
       }
     } else {
-      const pair = [
+      addInterclassPair(
         heroes[0],
         heroes[1]
-      ] as const
-
-      addExchangeId(
-        `pair:${createInterclassKey(
-          pair[0].heroClass,
-          pair[1].heroClass
-        )}`
-      )
-
-      pushExchange(
-        lines,
-        usage,
-        getInterclassExchange(
-          pair[0].heroClass,
-          pair[1].heroClass
-        ),
-        pair
       )
     }
   }
@@ -375,12 +381,39 @@ export function createFirstNightCompanionScene(
     )
   }
 
+  if (thirdHero && duplicatePair) {
+    addInterclassPair(
+      thirdHero,
+      duplicatePair[0]
+    )
+  } else if (
+    !allSameClass &&
+    !duplicatePair &&
+    heroes.length === 3
+  ) {
+    addInterclassPair(
+      heroes[1],
+      heroes[2]
+    )
+  }
+
   for (const hero of heroes) {
     pushPhaseLine(
       lines,
       usage,
       hero,
       "combat"
+    )
+  }
+
+  if (
+    !allSameClass &&
+    !duplicatePair &&
+    heroes.length === 3
+  ) {
+    addInterclassPair(
+      heroes[0],
+      heroes[2]
     )
   }
 

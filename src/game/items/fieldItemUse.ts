@@ -3,6 +3,7 @@ import {
   applyHealing,
   clampUnitHp
 } from "../../battle/models/hp"
+import { restoreAp } from "../../battle/models/ap"
 import {
   hasReviveEffect,
   isValidRevivePercent,
@@ -47,6 +48,7 @@ export type FieldTargetReason =
   | "defeated"
   | "living"
   | "full-hp"
+  | "full-ap"
   | "status-missing"
 
 export type FieldTargetEligibility =
@@ -89,6 +91,7 @@ export function isFieldUsableDefinition(
     combat.effects.every(
       effect =>
         effect.type === "heal" ||
+        effect.type === "restoreAp" ||
         effect.type === "removeStatus" ||
         (
           effect.type === "revive" &&
@@ -185,6 +188,13 @@ export function getFieldTargetEligibility(
           return hero.hp < hero.maxHp
         }
 
+        if (effect.type === "restoreAp") {
+          return (
+            (hero.ap ?? 0) <
+            (hero.maxAp ?? 0)
+          )
+        }
+
         if (
           effect.type ===
           "removeStatus"
@@ -211,16 +221,28 @@ export function getFieldTargetEligibility(
     )
 
   if (!canApply) {
-    return {
-      eligible: false,
-      reason: hasRevive
+    const reason: FieldTargetReason =
+      hasRevive
         ? "unsupported-item"
         : definition.effects.some(
             effect =>
+              effect.type === "restoreAp"
+          ) &&
+          !definition.effects.some(
+            effect =>
               effect.type === "heal"
           )
-          ? "full-hp"
-          : "status-missing"
+          ? "full-ap"
+          : definition.effects.some(
+              effect =>
+                effect.type === "heal"
+            )
+            ? "full-hp"
+            : "status-missing"
+
+    return {
+      eligible: false,
+      reason
     }
   }
 
@@ -240,6 +262,10 @@ export function fieldTargetReasonText(
 
   if (reason === "full-hp") {
     return "HP is already full"
+  }
+
+  if (reason === "full-ap") {
+    return "AP is already full"
   }
 
   if (reason === "status-missing") {
@@ -359,6 +385,26 @@ export function applyFieldItemUse(
           `${hero.name} recovered ${
             updated.hp - before
           } HP`
+        )
+      }
+    } else if (
+      effect.type === "restoreAp"
+    ) {
+      if (updated.hp <= 0) continue
+
+      const before = updated.ap ?? 0
+      const next = restoreAp(
+        before,
+        updated.maxAp ?? 0,
+        effect.amount
+      )
+
+      if (next > before) {
+        updated.ap = next
+        applied.push(
+          `${hero.name} recovered ${
+            next - before
+          } AP`
         )
       }
     } else if (
